@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "hash": "278c73b20366b1e0",
-  "url": "/flum/flum-278c73b20366b1e0.pmtiles",
+  "hash": "a9cc5d60da2b04b3",
+  "url": "/flum/flum-a9cc5d60da2b04b3.pmtiles",
   "sourceLayer": "flum",
   "bounds": [
     -117.031575,
@@ -11,10 +11,10 @@
   ],
   "minZoom": 5,
   "maxZoom": 14,
-  "updatedAt": "2026-11-22T21:09:05.075Z",
+  "updatedAt": "2026-11-29T22:13:58.348Z",
   "features": 12739,
   "tiles": 1820,
-  "maxTileBytes": 107537,
+  "maxTileBytes": 107540,
   "legend": [
     {
       "value": "Residential low",
