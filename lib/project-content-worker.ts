@@ -28,7 +28,8 @@ export async function enrichProjectContent({budgetMs=240000,areaId,caseId,retryD
    const state=store.readCase?await store.readCase(config.id,[h.appId]):await store.read();
    const docs=Object.values(state.documents).filter(d=>(d.areaId??"nampa")===config.id&&d.caseIds.includes(h.appId)&&["staff-report","case-record"].includes(d.kind)).sort((a,b)=>Number(a.kind!=="staff-report")-Number(b.kind!=="staff-report")||(sourceImageDate(b.title)??"").localeCompare(sourceImageDate(a.title)??"")||b.checkedAt.localeCompare(a.checkedAt));
    const agenda=(feed?.agendaMeetings??[]).flatMap(m=>m.items.filter(i=>i.caseIds.includes(h.appId)).map(i=>({title:i.title,date:m.date,url:m.agendaUrl??m.sourceUrl}))).sort((a,b)=>b.date.localeCompare(a.date))[0];
-   if(!docs.some(d=>d.kind==="case-record")||agenda){
+   // Explicit recovery also supplies the richer official feed alongside minimal portal records.
+   if(retryDeferred||!docs.some(d=>d.kind==="case-record")||agenda){
     const detail=h as typeof h&{meridian?:{lots?:number}},source={caseId:h.appId,title:h.displayTitle??h.appScope,request:h.description??h.summary??agenda?.title??h.appScope,type:h.appTypeLabel,acres:h.appAcres,lots:detail.meridian?.lots};
     const text=JSON.stringify(source);if((source.request?.length??0)>20||source.lots){const hash=digest(text);docs.push({id:"feed:"+config.id+":"+h.appId,hash,areaId:config.id,url:!h.description&&!h.summary&&agenda?agenda.url:h.externalUrl??config.area!.sources.cases??"",title:h.appId+" official filing record",kind:"case-record",caseIds:[h.appId],state:"complete",checkedAt:feed?.refreshedAt??new Date().toISOString(),pages:[{page:1,text,method:"structured"}]});}
    }

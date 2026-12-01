@@ -187,7 +187,7 @@ export function createEnerGovClient(config: EnerGovConfig): EnerGovClient {
           chunk=bytes;break;
         }catch(error){
           // Retry only this unverified chunk; never restart verified ranges or extend the total budget.
-          const transient=error instanceof TypeError||error instanceof Error&&/HTTP (?:500|502|503|504)$/.test(error.message);
+          const transient=error instanceof TypeError||error instanceof Error&&(/HTTP (?:500|502|503|504)$/.test(error.message)||["TimeoutError","AbortError"].includes(error.name));
           if(attempt>0||!transient||deadline-Date.now()<500)throw error;
           await new Promise(resolve=>setTimeout(resolve,250));
         }

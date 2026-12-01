@@ -1,14 +1,14 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-const h=vi.hoisted(()=>({old:{status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'},ai:vi.fn(),save:vi.fn()}));
+const h=vi.hoisted(()=>({old:{status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'},ai:vi.fn(),save:vi.fn(),docs:{} as import('./timeline/types').EvidenceState['documents']}));
 vi.mock('./project-content-fingerprint',()=>({projectContentFingerprint:()=> 'same'}));
 vi.mock('./maps/jurisdictions',()=>({JURISDICTIONS:{nampa:{id:'nampa',area:{status:'live',sources:{cases:'https://official.example/case'}},loadCases:async()=>({active:[{appId:'CASE',appTypeLabel:'Subdivision',appScope:'151 homes',description:'The applicant proposes 151 homes.',meetings:[]}],completed:[]})}}}));
-vi.mock('./timeline/store',()=>({getEvidenceStore:()=>({readCase:async()=>({documents:{},fields:{}})}),acquireLease:async()=> 'lease',releaseLease:vi.fn()}));
+vi.mock('./timeline/store',()=>({getEvidenceStore:()=>({readCase:async()=>({documents:h.docs,fields:{}})}),acquireLease:async()=> 'lease',releaseLease:vi.fn()}));
 vi.mock('./maps/decision-backfill',()=>({backfillDecisionDates:vi.fn()}));
 vi.mock('./maps/popup-model',()=>({popupApplicationCopy:()=>({explanation:'Previously verified prose'})}));
 vi.mock('./project-content-store',()=>({readProjectContent:async()=>({CASE:h.old}),saveProjectContent:h.save,cacheContentPages:vi.fn()}));
 vi.mock('./timeline/extract',()=>({structuredResponse:h.ai,normalizeQuote:(s:string)=>s,extractNativePdfChunk:vi.fn(),ocrMissingPages:vi.fn()}));
 import {enrichProjectContent} from './project-content-worker';
-beforeEach(()=>{vi.stubEnv('OPENAI_API_KEY','test');h.old={status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'};vi.clearAllMocks();const fact=(value:string)=>({value,page:1,quote:'The applicant proposes 151 homes.',confidence:1});h.ai.mockResolvedValue({headline:fact('151 proposed homes'),explanation:fact('The applicant proposes 151 homes.')});});
+beforeEach(()=>{vi.stubEnv('OPENAI_API_KEY','test');h.old={status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'};vi.clearAllMocks();h.docs={};const fact=(value:string)=>({value,page:1,quote:'The applicant proposes 151 homes.',confidence:1});h.ai.mockResolvedValue({headline:fact('151 proposed homes'),explanation:fact('The applicant proposes 151 homes.')});});
 afterEach(()=>vi.unstubAllEnvs());
 it('normally respects deferred retryAt, then regenerates that same case with the explicit override',async()=>{
  expect((await enrichProjectContent({areaId:'nampa',caseId:'CASE'})).areas[0]).toMatchObject({cached:1,generated:0});expect(h.ai).not.toHaveBeenCalled();
@@ -28,4 +28,10 @@ it('keeps rejected AI copy retryable and allows the override to recover an exist
  h.old.status='fallback';h.ai.mockResolvedValue({headline:{value:'151 proposed homes',page:1,quote:'The applicant proposes 151 homes.',confidence:1},explanation:{value:'The applicant proposes 151 homes.',page:1,quote:'The applicant proposes 151 homes.',confidence:1}});
  result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.areas[0].generated).toBe(1);
  expect(h.ai.mock.calls.at(-1)?.[3]).toContain('Do not include application or case numbers');
+});
+
+it('uses the descriptive official feed during a retry when a portal record only names the project',async()=>{
+ h.docs.record={id:'record',areaId:'nampa',url:'https://official.example/case',title:'Official case record',caseIds:['CASE'],kind:'case-record',hash:'minimal',checkedAt:'2026-12-01',state:'complete',pages:[{page:1,text:'{"Description":"Resting Rock"}',method:'structured'}]};
+ const result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.areas[0].generated).toBe(1);
+ expect(h.ai.mock.calls[0][2][0].text).toContain('The applicant proposes 151 homes.');
 });
