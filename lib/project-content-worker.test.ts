@@ -35,3 +35,22 @@ it('uses the descriptive official feed during a retry when a portal record only 
  const result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.areas[0].generated).toBe(1);
  expect(h.ai.mock.calls[0][2][0].text).toContain('The applicant proposes 151 homes.');
 });
+
+it('retains a source-verified explanation when only the AI headline exceeds its word limit',async()=>{
+ h.ai.mockResolvedValue({headline:{value:'This headline contains far too many words to be accepted as a short resident headline for this application today',page:1,quote:'The applicant proposes 151 homes.',confidence:1},explanation:{value:'The applicant proposes 151 homes.',page:1,quote:'The applicant proposes 151 homes.',confidence:1}});
+ expect((await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true})).areas[0].generated).toBe(1);
+ expect(h.save).toHaveBeenCalledWith('nampa','CASE',expect.objectContaining({headline:'151 Homes',explanation:'The applicant proposes 151 homes.',status:'ready',aiGenerated:true}));
+});
+it('still defers an explanation with insufficient confidence even when the headline is verified',async()=>{
+ h.ai.mockResolvedValue({headline:{value:'151 proposed homes',page:1,quote:'The applicant proposes 151 homes.',confidence:1},explanation:{value:'The applicant proposes 151 homes.',page:1,quote:'The applicant proposes 151 homes.',confidence:.9}});
+ const result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.areas[0]).toMatchObject({generated:0,deferred:1});expect(h.save).toHaveBeenCalledWith('nampa','CASE',expect.objectContaining({status:'deferred'}));
+});
+
+it('preserves original-concept attribution for numeric claims in the explanation',async()=>{
+ h.docs.report={id:'report',areaId:'nampa',url:'https://official.example/report.pdf',title:'Staff report',caseIds:['CASE'],kind:'staff-report',hash:'report',checkedAt:'2026-12-01',state:'complete',pages:[{page:1,text:'Original Concept: 151 single-family detached lots.',method:'native'}]};
+ const headline={page:1,quote:'Original Concept: 151 single-family detached lots.',value:'Original concept: 151 single-family detached lots',confidence:1};
+ h.ai.mockResolvedValue({headline,explanation:{...headline,value:'The current proposal contains 151 detached lots.'}});
+ expect((await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true})).areas[0]).toMatchObject({generated:0,deferred:1});
+ h.ai.mockResolvedValue({headline,explanation:{...headline,value:'The original concept describes 151 single-family detached lots.'}});
+ expect((await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true})).areas[0].generated).toBe(1);
+});
