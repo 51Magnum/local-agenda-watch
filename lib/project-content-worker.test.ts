@@ -20,3 +20,12 @@ it('does not bypass the ready cache or suppress AI errors and retry scheduling',
  h.old.status='deferred';h.ai.mockRejectedValue(Error('Extraction API HTTP 401 (invalid_api_key)'));
  const result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.errors[0]).toContain('invalid_api_key');expect(h.save).toHaveBeenCalledWith('nampa','CASE',expect.objectContaining({status:'deferred',retryAt:expect.any(String)}));
 });
+
+it('keeps rejected AI copy retryable and allows the override to recover an existing fallback',async()=>{
+ h.ai.mockResolvedValue({headline:{value:'Unsupported headline',page:1,quote:'Not in the source',confidence:1},explanation:{value:'Unsupported explanation',page:1,quote:'Not in the source',confidence:1}});
+ let result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});
+ expect(result.areas[0]).toMatchObject({generated:0,deferred:1,fallback:0});expect(result.errors[0]).toContain('source-quote or copy validation');expect(h.save).toHaveBeenLastCalledWith('nampa','CASE',expect.objectContaining({status:'deferred',retryAt:expect.any(String)}));
+ h.old.status='fallback';h.ai.mockResolvedValue({headline:{value:'151 proposed homes',page:1,quote:'The applicant proposes 151 homes.',confidence:1},explanation:{value:'The applicant proposes 151 homes.',page:1,quote:'The applicant proposes 151 homes.',confidence:1}});
+ result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.areas[0].generated).toBe(1);
+ expect(h.ai.mock.calls.at(-1)?.[3]).toContain('Do not include application or case numbers');
+});
