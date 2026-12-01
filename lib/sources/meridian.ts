@@ -1,3 +1,4 @@
+import {requirePublicHtml} from "./access-check";
 import {load} from "cheerio";
 import type {Feature} from "geojson";
 import type {Hearing,HearingFeed,AgendaMeeting} from "@/lib/localities/types";
@@ -13,7 +14,7 @@ const clean=(s:string)=>s.replace(/\s+/g," ").trim();
 function dateOnly(s:string){const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`:undefined;}
 function safeLink(value:string|undefined){if(!value)return;try{const u=new URL(value);return u.protocol==="https:"&&["apps.meridiancity.org","weblink.meridiancity.org","meetings.municode.com","www.youtube.com","bit.ly"].includes(u.hostname)?u.href:undefined;}catch{return;}}
 export function parseMeridianNotices(html:string):MeridianNotice[]{
- const $=load(html),table=$("table").filter((_,el)=>/Meeting Type[\s\S]*Hearing Date[\s\S]*Project Description/.test($(el).text())).first();
+ const $=load(requirePublicHtml(html)),table=$("table").filter((_,el)=>/Meeting Type[\s\S]*Hearing Date[\s\S]*Project Description/.test($(el).text())).first();
  if(!table.length)throw new Error("Meridian hearing-notice markup missing");
  return table.find("tr").toArray().flatMap(row=>{const cells=$(row).children("td");if(cells.length<3)return [];const date=dateOnly(clean(cells.eq(1).text())),description=clean(cells.eq(2).text()),body=/council/i.test(cells.eq(0).text())?"City Council":"P&Z";if(!date)throw new Error("Invalid Meridian notice date");const firstId=description.match(MERIDIAN_ID)?.[0];const title=firstId?description.slice(0,description.indexOf(firstId)).replace(/[:\s]+$/,""):clean(cells.eq(3).find("a").text()).replace(/^Application Materials for /i,"");return [{caseIds:firstId?[firstId]:[],date,body,title,description,filesUrl:safeLink(cells.eq(3).find("a[href]").attr("href")),citywide:/located Citywide\b/i.test(description),sourceUrl:MERIDIAN_NOTICES}];});
 }

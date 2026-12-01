@@ -1,3 +1,5 @@
+import {normalizeMapStage} from "./refresh";
+import {projectTimelineRows} from "../project-timeline";
 import { withRelatedHearings } from "../related-hearings";
 import { residentialOnly } from "../project-overview";
 import { reconcileDecisionHistory } from "./project-status";
@@ -88,6 +90,7 @@ async function detail(
     };
   item.members = members;
   item.areaId = areaId;
+  if(hearing&&(config.stageForCase||config.stages))item.stage=normalizeMapStage(config,hearing);
   item.href = canonicalAreaHref(areaId, item.href);
   const scheduledNext =
     (project ? getProjectNextHearing(project, feed) : undefined) ??
@@ -109,6 +112,10 @@ async function detail(
     next,
     hearings: hearing ? [hearing] : [],
   });
+  // Retain known hearing steps even when a rolling source drops the older listing.
+  const known=[...(project?.pastHearings??[]),...(project?.nextHearing?[{date:project.nextHearing.startsAt.slice(0,10),body:project.nextHearing.body,sourceUrl:project.nextHearing.sourceUrl,isHearing:true}]:[]),
+   ...(feed?.agendaMeetings??[]).filter(m=>m.items.some(i=>i.caseIds.some(id=>ids.includes(id)))).map(m=>({date:m.date,body:m.body,sourceUrl:m.agendaUrl??m.sourceUrl,isHearing:true}))];
+  for(const appearance of known)if(!timeline.appearances.some(a=>a.date===appearance.date&&a.body===appearance.body))timeline.appearances.push(appearance);
   const overview = projectOverview(
       timeline,
       project?.slug === "braeburn-creek" ? braeburnOverview : {},
@@ -211,6 +218,7 @@ async function detail(
       ...progress
         .filter((p) => (p.state === "done" || p.state === "past" || p.state === "current" && ["Decided","Recorded"].includes(item.stage)) && (!continuances.length || !/continued|continuance/i.test(p.label)))
         .map((p) => ({ label: p.label })),
+      ...projectTimelineRows(timeline).filter(row=>row.date).map(row=>({label:row.stage+" · "+row.text,source:row.source})),
       ...evidence.history.filter(row=>!continuances.length || !/continued|continuance/i.test(row.label)).map((row) => ({
         ...row,
         source: residentPaneHref(area, row.source),
@@ -240,11 +248,7 @@ async function detail(
       !closed && next && next.startsAt.length > 10
         ? item.href + "/hearing.ics"
         : undefined,
-    updatedAt:
-      Object.values(state.documents)
-        .map((d) => d.checkedAt)
-        .sort()
-        .at(-1) ?? snapshot!.updatedAt,
+    updatedAt: [snapshot!.updatedAt,feed?.refreshedAt,...Object.values(state.documents).filter(d=>d.state==="complete"&&!d.error).map(d=>d.checkedAt)].filter((v):v is string=>!!v).sort().at(-1)!,
     lastCheckedAt: latestSuccessfulCheck({areaId,caseIds:ids,state,schedule:await readSchedule(),feed:hearing?feed:undefined,hearing:next}),
   };
   result.item=residentMapCase(result.item);
@@ -255,7 +259,10 @@ async function detail(
 }
 export async function projectDetail(areaId:string,caseId:string){
  if(jurisdiction(areaId)&&!jurisdiction(areaId).legacyPublic)return detail(areaId,caseId);
- const data=await unstable_cache(detail,["map-project-questions-v18-continuations"],{revalidate:86400,tags:["map-area:"+areaId,TIMELINE_CACHE_TAG,"residential-privacy-v1"]})(areaId,caseId);if(!data)return null;
+ const feed=await getJurisdiction(areaId)?.loadCases?.();
+ const record=caseCatalog(feed).find(h=>h.appId===caseId);
+ const revision=JSON.stringify([record?.appStatus,record?.appPhaseRaw,record?.decisionRecorded,record?.meetings]);
+ const data=await unstable_cache(detail,["map-project-questions-v19-hearing-status",revision],{revalidate:86400,tags:["map-area:"+areaId,TIMELINE_CACHE_TAG,"residential-privacy-v1"]})(areaId,caseId);if(!data)return null;
  // Fresh check metadata and agenda publication are independent of the long-lived project copy cache.
  const next=data.next?{...await resolveHearingMeeting(areaId,caseId,data.next),role:data.next.role}:undefined;
  const latest=latestSuccessfulCheck({areaId,caseIds:data.caseIds,state:await readTimelineState(data.caseIds,areaId),schedule:await readSchedule(),hearing:next});

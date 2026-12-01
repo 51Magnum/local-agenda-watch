@@ -64,8 +64,9 @@ async function middletonCases(cache:PdfCache){
  return [...cases.values()];
 }
 export async function refreshMunicipalFeed(area:MunicipalId):Promise<MunicipalFeed>{
- const s=MUNICIPAL_SOURCES[area],previous=await readSourceFeed(area).catch(()=>undefined) as MunicipalFeed|undefined,cache={...previous?.pdfCache},cases=new Map<string,MunicipalCase>();let dataUnavailable=false,scheduleUnavailable=false;
+ const s=MUNICIPAL_SOURCES[area],previous=await readSourceFeed(area).catch(()=>undefined) as MunicipalFeed|undefined,cache={...previous?.pdfCache},cases=new Map<string,MunicipalCase>();let dataUnavailable=false,scheduleUnavailable=false;const errors:string[]=[];
  const old=[...(previous?.active??[]),...(previous?.completed??[])] as MunicipalCase[];
+ if(area==="star")for(const h of old)cases.set(h.appId,h);
  if(area==="middleton"){
   try{for(const h of await middletonCases(cache))cases.set(h.appId,h);}catch{dataUnavailable=true;scheduleUnavailable=true;console.error("["+area+"] Hearing notices unavailable; retaining cached records");for(const h of old)cases.set(h.appId,h);}
  }else if(s.cases){
@@ -79,20 +80,20 @@ export async function refreshMunicipalFeed(area:MunicipalId):Promise<MunicipalFe
    if(area==="kuna"){const result=await kunaMeetings(previous?.agendaMeetings);meetings=result.meetings;scheduleUnavailable=result.unavailable;}
    else if(area==="star"){
     const pages=await Promise.allSettled([1,2,3].map(page=>html(s.agendas.replace(/p=1$/,"p="+page)).then(t=>parseStarMeetings(t,s.agendas))));
-    scheduleUnavailable=pages.some(p=>p.status==="rejected");
+    scheduleUnavailable=pages.some(p=>p.status==="rejected");for(const p of pages)if(p.status==="rejected")errors.push(p.reason instanceof Error?p.reason.message:String(p.reason));
     meetings=recentMunicipalMeetings([...pages.flatMap(p=>p.status==="fulfilled"?p.value:[]),...(scheduleUnavailable?previous?.agendaMeetings??[]:[])]);
    }else meetings=recentMunicipalMeetings(parseEagleMeetings(await html(s.agendas),s.agendas));
    if(scheduleUnavailable)console.error("["+area+"] Part of meeting archive unavailable; other sources retained");
-  }catch{scheduleUnavailable=true;console.error("["+area+"] Meeting archive unavailable; retaining cached meetings");meetings=previous?.agendaMeetings??[];}
+  }catch(error){scheduleUnavailable=true;errors.push(error instanceof Error?error.message:String(error));console.error("["+area+"] Meeting archive unavailable; retaining cached meetings");meetings=previous?.agendaMeetings??[];}
   // Individual agenda failures never discard the case tracker or other meetings.
   for(let i=0;i<meetings.length;i+=5)await Promise.all(meetings.slice(i,i+5).map(async m=>{
    if(!m.agendaUrl)return;
-   try{const text=await pdf(m.agendaUrl,cache);m.localStartTime=clock(text.slice(0,1000))??m.localStartTime;m.items=parseMunicipalAgenda(text,area,m.agendaUrl);}catch{scheduleUnavailable=true;console.error("["+area+"] Agenda unavailable",m.id);m.items=previous?.agendaMeetings?.find(p=>p.id===m.id)?.items??[];}
+   try{const text=await pdf(m.agendaUrl,cache);m.localStartTime=clock(text.slice(0,1000))??m.localStartTime;m.items=parseMunicipalAgenda(text,area,m.agendaUrl);}catch(error){scheduleUnavailable=true;errors.push(error instanceof Error?error.message:String(error));console.error("["+area+"] Agenda unavailable",m.id);m.items=previous?.agendaMeetings?.find(p=>p.id===m.id)?.items??[];}
   }));
   addAgendaCases(area,cases,meetings);
  }
- if(!cases.size&&(dataUnavailable||scheduleUnavailable))throw new Error(s.name+" sources unavailable");
- const feed:MunicipalFeed={...composeMunicipalFeed([...cases.values()],meetings),pdfCache:cache,dataUnavailable,scheduleUnavailable,scheduleRefreshedAt:scheduleUnavailable?previous?.scheduleRefreshedAt:new Date().toISOString()};
+ if(!cases.size&&(dataUnavailable||scheduleUnavailable)){await saveSourceFeed(area,{...(previous??{active:[],completed:[]}),dataUnavailable,scheduleUnavailable,lastError:errors.join("; ")||"Official sources unavailable"});throw new Error(s.name+" sources unavailable");}
+ const feed:MunicipalFeed={...composeMunicipalFeed([...cases.values()],meetings),pdfCache:cache,dataUnavailable,scheduleUnavailable,lastError:errors.join("; ")||undefined,scheduleRefreshedAt:scheduleUnavailable?previous?.scheduleRefreshedAt:new Date().toISOString()};
  // Retain only documents still present in collected meetings/notices, bounding cache growth.
  const used=new Set([...meetings.flatMap(m=>m.agendaUrl?[m.agendaUrl]:[]),...[...cases.values()].flatMap(h=>h.municipal.documents.map(d=>d.url))]);feed.pdfCache=Object.fromEntries(Object.entries(cache).filter(([url])=>used.has(url)));
  await saveSourceFeed(area,feed).catch(()=>console.error("["+area+"] Source cache could not be saved"));return feed;

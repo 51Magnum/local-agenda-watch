@@ -1,3 +1,4 @@
+import {recordSourceFetch} from "../source-health-store";
 import {databaseUrl,isReadOnly} from "../runtime-environment";
 import {trackedRows} from "@/lib/db-transfer";
 import { Pool } from "../database-pool";
@@ -15,7 +16,9 @@ export async function readSourceFeed(area:string,options:{omitPdfCache?:boolean}
 }
 export async function saveSourceFeed(area:string,feed:HearingFeed){
  if(isReadOnly())return;
- if(databaseUrl()){const db=database();await initialized;await db.query("INSERT INTO law_source_cache (area,snapshot) VALUES ($1,$2::jsonb) ON CONFLICT (area) DO UPDATE SET snapshot=excluded.snapshot",[area,JSON.stringify(feed)]);return;}
+ const previous=await readSourceFeed(area).catch(()=>undefined),now=new Date().toISOString(),failed=feed.dataUnavailable||feed.scheduleUnavailable;
+ Object.assign(feed,{lastAttemptAt:now,lastSuccessAt:failed?previous?.lastSuccessAt??previous?.scheduleRefreshedAt:now,lastFailureAt:failed?now:previous?.lastFailureAt,lastError:failed?feed.lastError??"Official source fetch failed":previous?.lastError});
+ if(databaseUrl()){const db=database();await initialized;await db.query("INSERT INTO law_source_cache (area,snapshot) VALUES ($1,$2::jsonb) ON CONFLICT (area) DO UPDATE SET snapshot=excluded.snapshot",[area,JSON.stringify(feed)]);await recordSourceFetch(area,!failed,feed.lastError,new Set([...feed.active,...feed.completed,...(feed.upcomingOnly??[])].map(h=>h.appId)).size,now);return;}
  if(process.env.VERCEL)return;
  await mkdir(path.dirname(file(area)),{recursive:true});const temp=file(area)+"."+randomUUID()+".tmp";await writeFile(temp,JSON.stringify(feed));await rename(temp,file(area));
 }

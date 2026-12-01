@@ -1,0 +1,237 @@
+{
+  "id": "dry-run-14ae24020dc0e8bdff1729214601a8808d9d10df11b78e7d506d3cb42831d933",
+  "areaId": "caldwell",
+  "createdAt": "2026-11-30T23:56:56.288Z",
+  "passed": false,
+  "snapshotHash": "373283c948f3e8a208397cc970a7ed78eb557051be4283dd79d66ece0b2337ec",
+  "checks": [
+    {
+      "name": "hard-fact sources",
+      "passed": true,
+      "detail": "Actual endpoint checks recorded; failures retained."
+    },
+    {
+      "name": "collection complete",
+      "passed": true,
+      "detail": "Bounded collection completed"
+    },
+    {
+      "name": "boundary",
+      "passed": true,
+      "detail": "Official city boundary"
+    },
+    {
+      "name": "case matching",
+      "passed": true,
+      "detail": "45 of 45 hearing items match the application inventory"
+    },
+    {
+      "name": "AI sample",
+      "passed": false,
+      "detail": "At least one source-backed AI sample is required; sensitive fields stay under review"
+    },
+    {
+      "name": "runtime download check",
+      "passed": false,
+      "detail": "A Git-sourced Vercel-runtime document check is required separately"
+    },
+    {
+      "name": "recorded staging QA",
+      "passed": false,
+      "detail": "Read-only collection report; not saved as durable staged QA and cannot authorize publication"
+    }
+  ],
+  "data": {
+    "health": [
+      {
+        "url": "https://www.cityofcaldwell.org/Departments/Community-Development/Planning-Zoning-Division/Public-Hearing-Cases-Updates",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 335,
+        "bytes": 94214,
+        "checkedAt": "2026-11-30T23:56:36.567Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Events/GetEventsList(fromDate='2026-09-01',toDate='2027-01-14',categoryIds=[26],skip=0,sortDescending=false,cursorId=0)",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 489,
+        "bytes": 10078,
+        "checkedAt": "2026-11-30T23:56:36.926Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2040",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 304,
+        "bytes": 563,
+        "checkedAt": "2026-11-30T23:56:37.674Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2039",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 194,
+        "bytes": 563,
+        "checkedAt": "2026-11-30T23:56:38.229Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2038",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 1112,
+        "bytes": 319319,
+        "checkedAt": "2026-11-30T23:56:38.677Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2037",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 3107,
+        "bytes": 357296,
+        "checkedAt": "2026-11-30T23:56:40.052Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2033",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 3091,
+        "bytes": 407754,
+        "checkedAt": "2026-11-30T23:56:43.414Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2032",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 2507,
+        "bytes": 266480,
+        "checkedAt": "2026-11-30T23:56:46.766Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2031",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 2636,
+        "bytes": 257314,
+        "checkedAt": "2026-11-30T23:56:49.523Z"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/2030",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 1943,
+        "bytes": 396100,
+        "checkedAt": "2026-11-30T23:56:52.419Z"
+      },
+      {
+        "url": "https://www.cityofcaldwell.org/City-Calendar/Planning-Zoning-Commission-Meetings-2026",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 447,
+        "bytes": 89271,
+        "checkedAt": "2026-11-30T23:56:54.402Z"
+      },
+      {
+        "url": "https://www.cityofcaldwell.org/files/assets/city/v/1/commissions-amp-boards/planning-amp-zoning-commission/pz-comm-docket_11.10.26.pdf",
+        "state": "ok",
+        "status": 304,
+        "latencyMs": 120,
+        "bytes": 10552368,
+        "checkedAt": "2026-11-30T23:56:55.114Z"
+      },
+      {
+        "url": "https://maps.canyonco.org/arcgisserver/rest/services/General/CITY_LIMITS_PUBLIC/FeatureServer/0/query?where=City%3D%27Caldwell%27&outFields=*&returnGeometry=true&outSR=4326&f=geojson&resultRecordCount=1000&resultOffset=0",
+        "state": "ok",
+        "status": 200,
+        "latencyMs": 527,
+        "bytes": 187319,
+        "checkedAt": "2026-11-30T23:56:55.460Z"
+      }
+    ],
+    "meetings": 10,
+    "items": 45,
+    "applications": 62,
+    "applicationWindow": "Recent applications plus older active records linked to collected hearings; undated active records retained",
+    "caseMatchRate": 1,
+    "geometryMatchRate": 0,
+    "applicationsWithoutGeometry": 62,
+    "applicationsWithoutAddress": 61,
+    "agendaItemsWithoutMatchedLocation": 45,
+    "projects": 62,
+    "duplicateProjectNumbers": 0,
+    "hearingLinkedProjects": 39,
+    "privacyProtectedProjects": 0,
+    "privacyProtectedProjectIds": [],
+    "projectsBeforeScope": 33,
+    "excludedByScope": 0,
+    "reviewedOldHeardProjects": [],
+    "budgetLedgerAvailable": false,
+    "skipped": [
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6305,plainText=false)",
+        "reason": "Compiled meeting packet excluded from AI"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6291,plainText=false)",
+        "reason": "Compiled meeting packet excluded from AI"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6273,plainText=false)",
+        "reason": "Compiled meeting packet excluded from AI"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6253,plainText=false)",
+        "reason": "Compiled meeting packet excluded from AI"
+      },
+      {
+        "url": "https://caldwellid.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6238,plainText=false)",
+        "reason": "Compiled meeting packet excluded from AI"
+      },
+      {
+        "url": "https://www.cityofcaldwell.org/files/assets/city/v/1/commissions-amp-boards/planning-amp-zoning-commission/pz-comm-docket_11.10.26.pdf",
+        "reason": "Compiled meeting packet excluded from AI"
+      }
+    ],
+    "aiSamples": [],
+    "tokens": 0,
+    "spentUsd": 0,
+    "budgetSpend": [],
+    "extractionOnlySpendUsd": 0,
+    "projectedMonthlyUsd": {
+      "low": 3,
+      "high": 10,
+      "basis": "Planning estimate from onboarding brief, not measured spend; validate after one month"
+    },
+    "nextHearings": [
+      {
+        "date": "2026-12-07",
+        "body": "City Council",
+        "meetingUrl": "https://caldwellid.portal.civicclerk.com/event/1016",
+        "tentative": true,
+        "deadlines": []
+      },
+      {
+        "date": "2026-12-21",
+        "body": "City Council",
+        "meetingUrl": "https://caldwellid.portal.civicclerk.com/event/1029",
+        "tentative": true,
+        "deadlines": []
+      }
+    ],
+    "mapChecklist": [
+      "Official boundary verified",
+      "County clipped below city layers",
+      "Distinct jurisdiction color",
+      "No location invented for unmapped applications",
+      "No public map, sitemap, search or email exposure"
+    ],
+    "notes": [
+      "Public application table, P&Z docket and CivicClerk Council API verified 2026-11-30. Remains admin_only pending self-checks.",
+      "P&Z docket is a compiled document: inspect native text for hearing identity; never submit the whole packet to AI.",
+      "Application PDFs and revisions remain official source documents; image discovery and provenance use the existing onboarding pipeline."
+    ],
+    "collectionMode": "dry-run",
+    "freshRunAiSpendUsd": 0,
+    "redactionPolicy": "AI candidate text is withheld from distributable reports; review source-backed candidates in authenticated admin."
+  }
+}

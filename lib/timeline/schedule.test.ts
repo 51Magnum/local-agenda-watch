@@ -8,11 +8,11 @@ const plan=(date:string,m=watch())=>planSchedule(state(m),AREAS,new Date(date));
 it("records completion time for each successful area sweep and retains it when a later sweep fails",()=>{
  const now=new Date("2026-10-26T12:00:00Z");
  const areas=Object.values(AREAS).filter(a=>a.status==="live"&&a.timeline);
- const feeds=Object.fromEntries(areas.map(a=>[a.id,{active:[],completed:[],refreshedAt:"2026-01-01T00:00:00Z"}]));
+ const feeds=Object.fromEntries(areas.map(a=>[a.id,{active:[],completed:[],refreshedAt:now.toISOString()}]));
  const forced=planSchedule(emptySchedule(),AREAS,now,{manual:true,force:true})!;
  const completed=finishSchedule(emptySchedule(),forced,feeds,emptyEvidenceState(),AREAS,now);
  for(const area of areas)expect(completed.sweeps?.[area.id]?.lastSuccessAt).toBe(now.toISOString());
- const failed=finishSchedule(completed,forced,{...feeds,meridian:{...feeds.meridian,scheduleUnavailable:true}},emptyEvidenceState(),AREAS,new Date("2026-10-27T12:00:00Z"));
+ const failed=finishSchedule(completed,forced,{...feeds,meridian:{...feeds.meridian,refreshedAt:"2026-10-27T12:00:00.000Z",scheduleUnavailable:true}},emptyEvidenceState(),AREAS,new Date("2026-10-27T12:00:00Z"));
  expect(failed.sweeps?.meridian.lastSuccessAt).toBe(now.toISOString());
  expect(failed.sweeps?.meridian.lastAttemptAt).toBe("2026-10-27T12:00:00.000Z");
  expect(failed.sweeps?.meridian.warning).toContain("incomplete");
@@ -85,4 +85,14 @@ it("accepts all delayed window hours and retains one durable slot",()=>{
  expect(schedulerWindow(new Date("2026-10-26T01:00:00Z"))).toBeNull();
  const s=emptySchedule();s.slots["2026-10-25:am"]="done";expect(planSchedule(s,AREAS,new Date("2026-10-25T15:00:00Z"))).toBeNull();
  expect(planSchedule(s,AREAS,new Date("2026-10-25T18:00:00Z"),{manual:true,force:true})?.fullSweep).toBe(true);
+});
+
+it("requeues cases at seven days without needing a hearing, and seeds cases missed by bounded discovery",()=>{
+ const now=new Date("2026-11-30T21:00:00Z"),s=emptySchedule();s.recordChecks={kuna:{"26-06-AN":"2026-11-23T21:00:00Z",recent:"2026-11-24T21:00:00Z"},star:{"RZ-26-051":"2026-11-14T12:00:00Z"}};
+ const p=planSchedule(s,AREAS,now)!;expect(p.modes).toContain("stale-cases");expect(p.recheckCaseIdsByArea).toEqual({kuna:["26-06-AN"],star:["RZ-26-051"]});
+ const finished=finishSchedule(s,p,{kuna:{active:[{appId:"unvisited",meetings:[]}] as unknown as import("../localities/types").Hearing[],completed:[]}},emptyEvidenceState(),AREAS,now,{});expect(finished.recordChecks.kuna.unvisited).toBe("1970-01-01T00:00:00.000Z");expect(finished.recordChecks.kuna["26-06-AN"]).toBe(s.recordChecks.kuna["26-06-AN"]);
+});
+it("retains the actual source fetch time rather than relabeling cached data as a new success",()=>{
+ const now=new Date("2026-11-30T12:00:00Z"),p=planSchedule(emptySchedule(),AREAS,now)!;
+ const done=finishSchedule(emptySchedule(),p,{meridian:{active:[],completed:[],refreshedAt:"2026-11-24T12:00:00Z",lastSuccessAt:"2026-11-24T12:00:00Z",lastAttemptAt:"2026-11-24T12:00:00Z"}},emptyEvidenceState(),AREAS,now);expect(done.sweeps.meridian.lastSuccessAt).toBe("2026-11-24T12:00:00Z");
 });

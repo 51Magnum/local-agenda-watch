@@ -133,6 +133,10 @@ export type Hearing = {
 };
 
 export type HearingFeed = {
+  lastSuccessAt?: string;
+  lastAttemptAt?: string;
+  lastFailureAt?: string;
+  lastError?: string;
   /** Timestamp of this cached application-data snapshot. */
   refreshedAt?: string;
   scheduleUnavailable?: boolean;

@@ -1,0 +1,43 @@
+name: Scheduled job health
+on:
+  workflow_run:
+    workflows: [Project alerts, Daily project alerts, Refresh case timelines, Enrich resident project content, Refresh configured jurisdictions, Extract project images, Prepare public map tiles, Prepare land-use tiles]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  actions: read
+  issues: write
+concurrency:
+  group: scheduled-job-health
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update one failure issue and record latest job statuses
+        uses: actions/github-script@v7
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        with:
+          script: |
+            const {owner,repo}=context.repo;
+            const files=['alerts.yml','case-timeline.yml','project-content.yml','jurisdiction-ingestion.yml','case-images.yml','map-tiles.yml','flum-tiles.yml'];
+            const jobs=[];
+            for(const workflow_id of files){
+              const {data}=await github.rest.actions.listWorkflowRuns({owner,repo,workflow_id,branch:'main',status:'completed',per_page:1});
+              const run=data.workflow_runs[0];
+              if(run)jobs.push({name:workflow_id,runId:String(run.id),status:run.conclusion,startedAt:run.run_started_at,finishedAt:run.updated_at,url:run.html_url});
+            }
+            const failures=jobs.filter(j=>!['success','skipped'].includes(j.status));
+            const title='LAW scheduled job failing';
+            const issues=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',per_page:100});
+            const issue=issues.find(i=>i.title===title&&!i.pull_request);
+            if(failures.length){
+              const body='Latest scheduled job failures:\n\n'+failures.map(j=>'- ['+j.name+']('+j.url+'): '+j.status+' ('+j.finishedAt+')').join('\n');
+              if(issue)await github.rest.issues.update({owner,repo,issue_number:issue.number,body});
+              else await github.rest.issues.create({owner,repo,title,body});
+            }else if(issue)await github.rest.issues.update({owner,repo,issue_number:issue.number,state:'closed',state_reason:'completed'});
+            if(!process.env.CRON_SECRET)throw Error('CRON_SECRET missing; job health was not recorded');
+            const response=await fetch('https://www.localagendawatch.com/api/cron/job-health',{method:'POST',headers:{Authorization:'Bearer '+process.env.CRON_SECRET,'Content-Type':'application/json'},body:JSON.stringify({jobs}),signal:AbortSignal.timeout(30000)});
+            if(!response.ok)throw Error('Job health storage HTTP '+response.status);

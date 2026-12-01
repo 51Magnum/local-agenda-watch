@@ -22,10 +22,10 @@ import {JURISDICTIONS} from "../maps/jurisdictions";
 const fixture=(name:string)=>readFileSync(path.join(__dirname,"fixtures",name),"utf8");
 afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();vi.restoreAllMocks();});
 it("validates every definition and keeps staging areas out of the public registry",()=>{
- expect(validateJurisdictions(registryEntries)).toHaveLength(10);
+ expect(validateJurisdictions(registryEntries,new Set(["boise","ada-county"]))).toHaveLength(11);
  expect(publicJurisdictions().map(d=>d.id)).toEqual(Object.keys(AREAS));
- expect(AREAS.boise).toBeUndefined();expect(AREAS["ada-county"]).toBeUndefined();
- for(const id of ["boise","ada-county"]){expect(jurisdiction(id)).toMatchObject({launchStatus:"admin_only",enabled:true});expect(contrastWithWhite(jurisdiction(id).color)).toBeGreaterThanOrEqual(4.5);}
+ expect(AREAS.boise).toBeDefined();expect(AREAS["ada-county"]).toBeDefined();expect(AREAS.caldwell).toBeUndefined();
+ for(const id of ["boise","ada-county"]){expect(jurisdiction(id)).toMatchObject({launchStatus:"public",enabled:true});expect(contrastWithWhite(jurisdiction(id).color)).toBeGreaterThanOrEqual(4.5);}
  const entries=structuredClone(registryEntries);const boise=entries.find(e=>e.id==="boise")!;boise.launchStatus="public";
  expect(()=>validateJurisdictions(entries)).toThrow("recorded approval");
 });
@@ -33,8 +33,8 @@ it("preserves the seven area configurations and ordering with recorded boundary 
  expect(typeof JURISDICTIONS.nampa.recordClient?.getPlan).toBe("function");
  const expected=JSON.parse(fixture("legacy-area-manifest.json"));
  const canonical=(v:unknown):unknown=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)])):v;
- expect(Object.keys(AREAS)).toEqual(expected.order);
- for(const [id,a]of Object.entries(AREAS)){const plain=JSON.parse(JSON.stringify(a));expect(createHash("sha256").update(JSON.stringify(canonical(plain))).digest("hex"),id).toBe(expected.hashes[id]);}
+ expect(Object.keys(AREAS).filter(id=>expected.order.includes(id))).toEqual(expected.order);
+ for(const [id,a]of Object.entries(AREAS).filter(([id])=>expected.order.includes(id))){const plain=JSON.parse(JSON.stringify(a));expect(createHash("sha256").update(JSON.stringify(canonical(plain))).digest("hex"),id).toBe(expected.hashes[id]);}
 });
 it("computes Boise and Ada deadlines across the DST transition without inventing COB",()=>{
  const boise=jurisdiction("boise"),ada=jurisdiction("ada-county");

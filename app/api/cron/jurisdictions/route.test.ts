@@ -30,6 +30,6 @@ it("refuses failed resume and disables status/resume in Preview",async()=>{
 
 it("never exposes staging inventory without authentication and derives the public list from the registry",async()=>{
  vi.stubEnv("CRON_SECRET","fixture");expect((await GET(new Request("https://law.test/api/cron/jurisdictions?scope=ingestion"))).status).toBe(401);
- const r=await GET(new Request("https://law.test/api/cron/jurisdictions",{headers:{authorization:"Bearer fixture"}})),j=await r.json();expect(j.areas).toHaveLength(7);expect(j.areas).not.toContain("boise");expect(j.areas).not.toContain("ada-county");expect(h.claim).not.toHaveBeenCalled();
- const privateList=await GET(new Request("https://law.test/api/cron/jurisdictions?scope=configured",{headers:{authorization:"Bearer fixture"}}));expect((await privateList.json()).areas.sort()).toEqual(["ada-county","boise"]);expect(h.collect).not.toHaveBeenCalled();
+ const r=await GET(new Request("https://law.test/api/cron/jurisdictions",{headers:{authorization:"Bearer fixture"}})),j=await r.json();expect(j.areas).toHaveLength(9);expect(j.areas).toContain("boise");expect(j.areas).toContain("ada-county");expect(h.claim).not.toHaveBeenCalled();
+ const privateList=await GET(new Request("https://law.test/api/cron/jurisdictions?scope=configured",{headers:{authorization:"Bearer fixture"}}));expect((await privateList.json()).areas.sort()).toEqual(["ada-county","boise","caldwell"]);expect(h.collect).not.toHaveBeenCalled();
 });

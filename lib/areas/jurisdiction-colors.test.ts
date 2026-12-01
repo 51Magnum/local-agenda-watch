@@ -15,7 +15,7 @@ it("preserves existing jurisdiction colors and automatically avoids a reserved c
 });
 it("accepts a registry entry with no manual color and still rejects invalid or duplicate explicit colors",()=>{
  expect(()=>validateJurisdictions([null])).toThrow("invalid id");
- const raw={...jurisdiction("boise"),id:"new-city",color:undefined};const [resolved]=validateJurisdictions([raw]);expect(resolved.color).toBe(automaticJurisdictionColor("new-city"));expect(raw.color).toBeUndefined();
+ const raw={...jurisdiction("boise"),id:"new-city",launchStatus:"admin_only",color:undefined};const [resolved]=validateJurisdictions([raw]);expect(resolved.color).toBe(automaticJurisdictionColor("new-city"));expect(raw.color).toBeUndefined();
  expect(()=>validateJurisdictions([{...raw,color:"invalid"}])).toThrow("distinct color");
  expect(()=>validateJurisdictions([{...raw,id:"first-city",color:"#123abc"},{...raw,id:"second-city",color:"#123ABC"}])).toThrow("distinct color");
 });

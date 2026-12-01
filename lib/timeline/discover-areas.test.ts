@@ -27,7 +27,7 @@ it("defaults to all active jurisdictions and finds county staff reports without 
  const feeds=Object.fromEntries(Object.keys(AREAS).map(id=>[id,emptyFeed()]));feeds["canyon-county"]={active:[h] as never[],completed:[]};
  const found=await discoverCaseDocuments({feeds,run,deadline:Date.now()+1000});
  expect(found.documents.some(d=>d.areaId==="canyon-county"&&d.kind==="staff-report")).toBe(true);
- expect(Object.keys(run.areas)).toHaveLength(7);expect(found.caseIds).toContain(h.appId);
+ expect(Object.keys(run.areas)).toHaveLength(9);expect(found.caseIds).toContain(h.appId);
  const m=meridianFromFeature({properties:{App_ID:"H-2026-0047"}});
  expect(recordDocuments(AREAS.meridian,m).some(d=>/query\?/.test(d.url))).toBe(false);
 });

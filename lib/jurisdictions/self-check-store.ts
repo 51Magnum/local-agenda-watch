@@ -1,3 +1,4 @@
+import {jurisdiction} from "./registry";
 import {verifiedDocumentSnapshot} from "./verified-documents";
 import {randomUUID} from "node:crypto";
 import {databaseUrl,requireOnboardingMutation} from "../runtime-environment";
@@ -63,6 +64,7 @@ export async function persistSelfCheck(snapshot:StagingSnapshot,report:SelfCheck
  });
 }
 export async function readPublished(areaId:string):Promise<StagingSnapshot|undefined>{
+ const config=jurisdiction(areaId);if(!config?.enabled||config.launchStatus!=="public")return;
  if(!databaseUrl())return;
  const r=await(await jurisdictionDb()).query("SELECT p.data FROM law_jurisdiction_publications p JOIN law_jurisdiction_approvals a ON a.id=p.approval_id AND a.area_id=p.area_id JOIN law_jurisdiction_qa q ON q.id=a.qa_id AND q.area_id=p.area_id AND q.passed=true WHERE p.area_id=$1 AND p.status='public'",[areaId]);
  return r.rows[0]?.data;

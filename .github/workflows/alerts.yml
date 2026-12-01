@@ -1,8 +1,12 @@
-name: Daily project alerts
+name: Project alerts
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
+permissions: {}
+concurrency:
+  group: alerts-${{ github.run_id }}
+  cancel-in-progress: false
 jobs:
   digest:
     if: ${{ vars.ALERTS_DELIVERY_APPROVED == 'true' }}

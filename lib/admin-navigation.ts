@@ -1,6 +1,6 @@
 export type AdminSection={id:string;label:string;description:string;links:{href:string;label:string}[]};
 export const ADMIN_SECTIONS:AdminSection[]=[
- {id:"content",label:"Content & Review",description:"Check project wording, evidence and source health. Use this when a summary or hearing needs verification.",links:[{href:"/admin/review",label:"Evidence & exceptions"},{href:"/admin/content",label:"Project content"},{href:"/admin/sweep",label:"Source sweep"}]},
+ {id:"content",label:"Content & Review",description:"Check project wording, evidence and source health. Use this when a summary or hearing needs verification.",links:[{href:"/admin/review",label:"Evidence & exceptions"},{href:"/admin/content",label:"Project content"},{href:"/admin/sweep",label:"Source sweep"},{href:"/admin/health",label:"Collection health"}]},
  {id:"images",label:"Images",description:"Review candidate pages, privacy checks and crops. Use this when a project preview needs attention.",links:[{href:"/admin/images",label:"Image review & cropping"}]},
  {id:"jurisdictions",label:"Jurisdictions",description:"Inspect staged counties and cities, source checks and launch reports. Use this when adding or checking coverage.",links:[{href:"/admin/jurisdictions",label:"Jurisdiction onboarding"}]},
  {id:"residents",label:"Residents & Plans",description:"Find resident accounts and confirm plan changes. Use this for private pin and plan support.",links:[{href:"/admin/residents",label:"Resident accounts & plans"}]},

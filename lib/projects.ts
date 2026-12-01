@@ -62,7 +62,7 @@ export const braeburnCreek: Project = {
       sourceUrl: "https://nampa.primegov.com/Portal/Meeting?meetingTemplateId=10062#AgendaItem_35512",
     },
   ],
-  pastHearings: [{ date: "2026-09-29", body: "Planning & Zoning", sourceUrl: "https://nampa.primegov.com/Portal/Meeting?meetingTemplateId=10062#AgendaItem_35512", isHearing: true }],
+  pastHearings: [{ date: "2026-09-29", body: "Planning & Zoning", sourceUrl: "https://nampa.primegov.com/Portal/Meeting?meetingTemplateId=10062#AgendaItem_35512", isHearing: true },{date:"2026-11-02",body:"City Council",sourceUrl:"https://nampa.primegov.com/Portal/Meeting?meetingTemplateId=10112#AgendaItem_35722",isHearing:true}],
   nextHearing: {
     startsAt: "2026-11-02T18:00:00-07:00",
     body: "City Council",

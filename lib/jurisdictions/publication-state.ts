@@ -1,3 +1,4 @@
+import {visibilityDrift} from "./visibility-drift";
 import {databaseUrl,requireOnboardingMutation} from "../runtime-environment";
 import {jurisdictionDb,jurisdictionTransaction,type StagingSnapshot,type QaReport} from "./store";
 import {snapshotHash} from "./snapshot-hash";
@@ -30,9 +31,11 @@ export function checkDiagnostics(report?:SelfCheckReport){
 export async function publicationState(areaId:string){
  const row:Row|undefined=databaseUrl()?(await(await jurisdictionDb()).query(query,[areaId])).rows[0]:undefined;
  if(!row)return {areaId,status:"missing" as const,publiclyVisible:false,checksPassed:false,canResume:false,publishedRecords:0,reason:"No stored publication exists yet."};
- const publiclyVisible=row.status==="public"&&!!row.approval_id&&!!row.qa_passed&&!!row.data.boundary;
+ const visibilityWarning=visibilityDrift(jurisdiction(areaId),row.status);
+ if(visibilityWarning)console.warn("[jurisdiction:visibility]",areaId,visibilityWarning);
+ const publiclyVisible=jurisdiction(areaId)?.launchStatus==="public"&&row.status==="public"&&!!row.approval_id&&!!row.qa_passed&&!!row.data.boundary;
  const blocker=resumeBlocker(areaId,row);
- return {diagnostics:checkDiagnostics(row.data.selfCheck),areaId,status:row.status,publiclyVisible,checksPassed:!!row.data.selfCheck?.goLive,canResume:row.status==="paused"&&!blocker,publishedRecords:row.data.applications.length,passRate:row.data.selfCheck?.passRate,checkedAt:row.data.checkedAt,reason:row.status==="paused"?(blocker??"Checks pass, but publication is paused. An explicit Resume publication action is required."):publiclyVisible?"Publication is enabled.":blocker??"Publication remains in review."};
+ return {visibilityWarning,diagnostics:checkDiagnostics(row.data.selfCheck),areaId,status:row.status,publiclyVisible,checksPassed:!!row.data.selfCheck?.goLive,canResume:row.status==="paused"&&!blocker,publishedRecords:row.data.applications.length,passRate:row.data.selfCheck?.passRate,checkedAt:row.data.checkedAt,reason:row.status==="paused"?(blocker??"Checks pass, but publication is paused. An explicit Resume publication action is required."):publiclyVisible?"Publication is enabled.":blocker??"Publication remains in review."};
 }
 /** IDs only, including previously public aliases, for expiring resident-page caches. */
 export async function publicationRecordIds(areaId:string):Promise<string[]>{

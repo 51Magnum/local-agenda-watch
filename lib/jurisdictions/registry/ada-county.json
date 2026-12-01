@@ -2,7 +2,7 @@
   "state": "id",
   "timezone": "America/Boise",
   "enabled": true,
-  "launchStatus": "admin_only",
+  "launchStatus": "public",
   "selfCheck": {
     "minPassRate": 0.95,
     "mustInclude": [

@@ -11,6 +11,11 @@ export async function scheduleDue(slot:string,period:string,dates:{areaId:string
  if(!databaseUrl())return true;
  const db=await database();
  const result=await db.query(`SELECT NOT coalesce(data->'slots' ? $1,false) AND ($2='am' OR EXISTS (
+  SELECT 1 FROM jsonb_each(coalesce(data->'recordChecks','{}'::jsonb)) area,
+   jsonb_each_text(area.value) checked,
+   jsonb_to_recordset($3::jsonb) AS a("areaId" text,today date)
+  WHERE area.key=a."areaId" AND checked.value::timestamptz<=now()-interval '7 days'
+ ) OR EXISTS (
   SELECT 1 FROM jsonb_array_elements(data->'meetings') m,
    jsonb_to_recordset($3::jsonb) AS a("areaId" text,today date)
   WHERE m->>'areaId'=a."areaId" AND (

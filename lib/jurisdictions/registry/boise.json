@@ -2,7 +2,7 @@
   "state": "id",
   "timezone": "America/Boise",
   "enabled": true,
-  "launchStatus": "admin_only",
+  "launchStatus": "public",
   "sourcesVerifiedAt": "2026-10-27",
   "documents": {
     "maxBytes": 45000000,

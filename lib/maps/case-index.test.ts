@@ -95,7 +95,7 @@ it("indexes old snapshots once, deduplicates across areas, returns only lightwei
     const calls = h.calls;
     await cachedViewport([-116.51, 43.49, -116.48, 43.52], 14);
     const repeated=h.sql.slice(calls);
-    expect(repeated).toHaveLength(routeJurisdictions().filter(d=>!d.legacyPublic).length);
+    expect(repeated).toHaveLength(routeJurisdictions().filter(d=>!d.legacyPublic&&d.launchStatus==="public").length);
     expect(repeated.every(sql=>sql.startsWith("SELECT p.data FROM law_jurisdiction_publications"))).toBe(true); // Pause checks remain uncached; no map/index SQL repeats.
     const shapes = await cachedViewport([-116.51, 43.49, -116.48, 43.52], 14);
     expect(shapes.cases[0].geometry).not.toBeNull();

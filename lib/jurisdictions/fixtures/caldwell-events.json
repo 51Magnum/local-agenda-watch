@@ -1,0 +1,223 @@
+[
+  {
+    "id": 1013,
+    "agendaId": 2030,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-09-08T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": [
+      {
+        "id": 0,
+        "fileId": 6235,
+        "publishTo": null,
+        "type": "Agenda",
+        "publishOn": "2026-09-04T14:35:33.343Z",
+        "publishBy": null,
+        "name": "AMENDED September 8, 2026 City Council Agenda",
+        "url": "stream/CALDWELLID/6d6c87c8-ad9f-4c5f-a326-b9d13c6424ff.pdf",
+        "sort": 1,
+        "fileType": 1,
+        "streamUrl": null
+      },
+      {
+        "id": 0,
+        "fileId": 6238,
+        "publishTo": null,
+        "type": "Agenda Packet",
+        "publishOn": "2026-09-04T15:00:35.557Z",
+        "publishBy": null,
+        "name": "Sept 8, 2026 City Council AMENDED Agenda Packet",
+        "url": "stream/CALDWELLID/65c3448a-3c12-4a99-9652-549807332395.pdf",
+        "sort": 2,
+        "fileType": 2,
+        "streamUrl": null
+      }
+    ]
+  },
+  {
+    "id": 1026,
+    "agendaId": 2031,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-09-21T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": [
+      {
+        "id": 0,
+        "fileId": 6252,
+        "publishTo": null,
+        "type": "Agenda",
+        "publishOn": "2026-09-21T09:52:35.037Z",
+        "publishBy": null,
+        "name": "September 21, 2026 - Caldwell City Council Agenda",
+        "url": "stream/CALDWELLID/9b1220d0-0a85-4c0c-a3b4-b8776144e2af.pdf",
+        "sort": 1,
+        "fileType": 1,
+        "streamUrl": null
+      },
+      {
+        "id": 0,
+        "fileId": 6253,
+        "publishTo": null,
+        "type": "Agenda Packet",
+        "publishOn": "2026-09-21T09:52:35.037Z",
+        "publishBy": null,
+        "name": "September 21, 2026 - Caldwell City Council Packet",
+        "url": "stream/CALDWELLID/3eb69282-474a-4e8b-97d1-cbfa2b62ac1d.pdf",
+        "sort": 2,
+        "fileType": 2,
+        "streamUrl": null
+      }
+    ]
+  },
+  {
+    "id": 1014,
+    "agendaId": 2032,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-10-05T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": [
+      {
+        "id": 0,
+        "fileId": 6259,
+        "publishTo": null,
+        "type": "Agenda",
+        "publishOn": "2026-10-01T17:43:28.13Z",
+        "publishBy": null,
+        "name": "October 5, 2026 - Caldwell City Council Agenda",
+        "url": "stream/CALDWELLID/bde4c62a-d6b4-49ef-89ab-9a428e22be7e.pdf",
+        "sort": 1,
+        "fileType": 1,
+        "streamUrl": null
+      }
+    ]
+  },
+  {
+    "id": 1027,
+    "agendaId": 2033,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-10-19T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": [
+      {
+        "id": 0,
+        "fileId": 6271,
+        "publishTo": null,
+        "type": "Agenda",
+        "publishOn": "2026-10-15T15:52:22.46Z",
+        "publishBy": null,
+        "name": "October 19, 2026 - Caldwell City Council Agenda",
+        "url": "stream/CALDWELLID/29438442-e054-4697-bca5-fe20a3cc1afe.pdf",
+        "sort": 1,
+        "fileType": 1,
+        "streamUrl": null
+      },
+      {
+        "id": 0,
+        "fileId": 6273,
+        "publishTo": null,
+        "type": "Agenda Packet",
+        "publishOn": "2026-10-15T16:22:11.237Z",
+        "publishBy": null,
+        "name": "October 19, 2026 - Caldwell City Council Packet",
+        "url": "stream/CALDWELLID/c3c1a37d-3d26-4af8-9a47-a6f80566df98.pdf",
+        "sort": 2,
+        "fileType": 2,
+        "streamUrl": null
+      }
+    ]
+  },
+  {
+    "id": 1015,
+    "agendaId": 2037,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-11-02T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": [
+      {
+        "id": 0,
+        "fileId": 6290,
+        "publishTo": null,
+        "type": "Agenda",
+        "publishOn": "2026-10-30T12:58:42.103Z",
+        "publishBy": null,
+        "name": "November 2, 2026 - Caldwell City Council Agenda",
+        "url": "stream/CALDWELLID/fb5e4258-7583-46b7-8d93-d735934467a0.pdf",
+        "sort": 1,
+        "fileType": 1,
+        "streamUrl": null
+      },
+      {
+        "id": 0,
+        "fileId": 6291,
+        "publishTo": null,
+        "type": "Agenda Packet",
+        "publishOn": "2026-10-30T12:58:42.103Z",
+        "publishBy": null,
+        "name": "November 2, 2026 - Caldwell City Council Packet",
+        "url": "stream/CALDWELLID/8fd3d1bf-9598-4c1d-b2d1-861624246a22.pdf",
+        "sort": 2,
+        "fileType": 2,
+        "streamUrl": null
+      }
+    ]
+  },
+  {
+    "id": 1028,
+    "agendaId": 2038,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-11-16T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": [
+      {
+        "id": 0,
+        "fileId": 6304,
+        "publishTo": null,
+        "type": "Agenda",
+        "publishOn": "2026-11-12T16:15:40.2Z",
+        "publishBy": null,
+        "name": "November 16, 2026 - Caldwell City Council Meeting",
+        "url": "stream/CALDWELLID/950d146e-b2b6-4758-8d73-fb4233e93d92.pdf",
+        "sort": 1,
+        "fileType": 1,
+        "streamUrl": null
+      },
+      {
+        "id": 0,
+        "fileId": 6305,
+        "publishTo": null,
+        "type": "Agenda Packet",
+        "publishOn": "2026-11-12T16:15:40.2Z",
+        "publishBy": null,
+        "name": "November 16, 2026 - Caldwell City Council Packet",
+        "url": "stream/CALDWELLID/647bd15e-3f0c-4337-8a87-d58b2d10689f.pdf",
+        "sort": 2,
+        "fileType": 2,
+        "streamUrl": null
+      }
+    ]
+  },
+  {
+    "id": 1016,
+    "agendaId": 2039,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-12-07T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": []
+  },
+  {
+    "id": 1029,
+    "agendaId": 2040,
+    "eventName": "City Council Meeting",
+    "eventDate": "2026-12-21T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": []
+  },
+  {
+    "id": 1017,
+    "agendaId": 0,
+    "eventName": "City Council Meeting",
+    "eventDate": "2027-01-04T18:00:00Z",
+    "categoryName": "City Council",
+    "publishedFiles": []
+  }
+]

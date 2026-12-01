@@ -1,0 +1,164 @@
+{
+  "id": "caldwell",
+  "name": "Caldwell",
+  "type": "city",
+  "state": "id",
+  "timezone": "America/Boise",
+  "color": "#6b21a8",
+  "mapOrder": 120,
+  "boundary": {
+    "source": "arcgis",
+    "url": "https://maps.canyonco.org/arcgisserver/rest/services/General/CITY_LIMITS_PUBLIC/FeatureServer/0",
+    "where": "City='Caldwell'",
+    "outSR": 4326
+  },
+  "agenda": [
+    {
+      "adapter": "civicclerk",
+      "params": {
+        "baseUrl": "https://caldwellid.api.civicclerk.com/v1",
+        "portalUrl": "https://caldwellid.portal.civicclerk.com",
+        "categoryIds": [
+          26
+        ]
+      },
+      "bodies": [
+        "City Council"
+      ]
+    },
+    {
+      "adapter": "openCitiesDocket",
+      "params": {
+        "baseUrl": "https://www.cityofcaldwell.org/City-Calendar/Planning-Zoning-Commission-Meetings-2026",
+        "year": 2026
+      },
+      "bodies": [
+        "P&Z"
+      ]
+    }
+  ],
+  "applications": {
+    "adapter": "officialHtml",
+    "params": {
+      "url": "https://www.cityofcaldwell.org/Departments/Community-Development/Planning-Zoning-Division/Public-Hearing-Cases-Updates"
+    }
+  },
+  "gis": {},
+  "hearingBodies": [
+    {
+      "key": "P&Z",
+      "name": "Planning & Zoning Commission",
+      "role": "recommending",
+      "agendaBodyMatch": "Planning & Zoning Commission"
+    },
+    {
+      "key": "City Council",
+      "name": "City Council",
+      "role": "deciding",
+      "agendaBodyMatch": "City Council"
+    }
+  ],
+  "caseNumberPatterns": [
+    "\\b(?:ANN|SPP|SFP|SSP|ZON|SUP|VAC|DEV|ZOA|TE)\\d{2}-\\d{6}\\b"
+  ],
+  "participation": {
+    "deadlineRules": []
+  },
+  "costCaps": {
+    "backfillUsd": 15,
+    "monthlyUsd": 15,
+    "perDocMaxTokens": 1100000
+  },
+  "documents": {
+    "maxBytes": 45000000,
+    "maxPages": 80,
+    "allowPackets": false
+  },
+  "enabled": true,
+  "launchStatus": "admin_only",
+  "sourcesVerifiedAt": "2026-11-30",
+  "notes": [
+    "Public application table, P&Z docket and CivicClerk Council API verified 2026-11-30. Remains admin_only pending self-checks.",
+    "P&Z docket is a compiled document: inspect native text for hearing identity; never submit the whole packet to AI.",
+    "Application PDFs and revisions remain official source documents; image discovery and provenance use the existing onboarding pipeline."
+  ],
+  "area": {
+    "timeline": {
+      "adapter": "municipal",
+      "hosts": [
+        "www.cityofcaldwell.org",
+        "caldwellid.api.civicclerk.com",
+        "caldwellid.portal.civicclerk.com",
+        "laserfiche.cityofcaldwell.org"
+      ],
+      "storage": [],
+      "documentRules": [
+        {
+          "kind": "staff-report",
+          "pattern": "staff[\\s_-]*report|agency.*comment|ACHD.*(?:FINAL|REPORT)"
+        },
+        {
+          "kind": "minutes",
+          "pattern": "minutes"
+        },
+        {
+          "kind": "pz-decision",
+          "pattern": "(?:decision|determination|action|findings).*(?:PZ|P&Z|planning.*zoning)"
+        },
+        {
+          "kind": "council-decision",
+          "pattern": "(?:decision|determination|action|findings).*(?:council|board|BOCC)"
+        },
+        {
+          "kind": "findings",
+          "pattern": "reasoned|findings|FCO|decision|determination|action[\\s_-]*letter"
+        }
+      ]
+    },
+    "country": "us",
+    "countryName": "United States",
+    "stateName": "Idaho",
+    "stateAbbreviation": "ID",
+    "center": [
+      -116.6874,
+      43.6629
+    ],
+    "boundaryLabel": "Official city limits",
+    "boundarySources": [
+      "https://maps.canyonco.org/arcgisserver/rest/services/General/CITY_LIMITS_PUBLIC/FeatureServer/0"
+    ],
+    "coverageNote": "Planning applications and published land-use hearings; records remain in private onboarding review.",
+    "bodies": {
+      "planning": {
+        "id": "P&Z",
+        "label": "Planning & Zoning Commission",
+        "shortLabel": "P&Z",
+        "stageLabel": "P&Z hearing"
+      },
+      "decision": {
+        "id": "City Council",
+        "label": "City Council",
+        "shortLabel": "Council",
+        "stageLabel": "Council hearing"
+      }
+    },
+    "meetingRules": {
+      "agendaNotice": "Check the official docket for hearing details.",
+      "location": "City Hall Council Chambers, 205 S 6th Ave, Caldwell, ID",
+      "commentInstructions": "Consult the official hearing notice for participation instructions and deadlines."
+    },
+    "commentInstructionsUrl": "https://www.cityofcaldwell.org/Departments/Community-Development/Planning-Zoning-Division/Public-Hearing-Boards-Commissions",
+    "sources": {
+      "cases": "https://www.cityofcaldwell.org/Departments/Community-Development/Planning-Zoning-Division/Public-Hearing-Cases-Updates",
+      "hearingsSchedule": "https://www.cityofcaldwell.org/City-Calendar/Planning-Zoning-Commission-Meetings-2026",
+      "agendas": "https://www.cityofcaldwell.org/Government/City-Council/Council-Meetings",
+      "geometry": []
+    }
+  },
+  "catalogOrder": 10,
+  "recordPageHosts": [
+    "www.cityofcaldwell.org",
+    "caldwellid.portal.civicclerk.com",
+    "caldwellid.api.civicclerk.com"
+  ]
+}
