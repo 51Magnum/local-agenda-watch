@@ -1,3 +1,4 @@
+import {readSourceFeed} from "@/lib/localities/source-cache";
 import {visibleAreas} from "@/lib/areas/registry";
 import{areaPath}from"@/lib/areas/registry";
 import{caseCatalog}from"@/lib/case-catalog";
@@ -12,7 +13,9 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
   const base=areaPath(a);urls.add("/"+a.country);urls.add("/"+a.country+"/"+a.state);urls.add(base);
   if(a.status!=="live")continue;
   urls.add(base+"/map");urls.add(base+"/meetings");
-  const feed=await getLocality(a.id)?.getHearings?.();
+  let feed:import("@/lib/localities/types").HearingFeed|undefined;
+  try{feed=await getLocality(a.id)?.getHearings?.();}
+  catch{feed=await readSourceFeed(a.id,{omitPdfCache:true}).catch(()=>undefined);console.warn("[sitemap] Official source unavailable; retained cached case URLs",a.id);}
   for(const h of caseCatalog(feed)){
    const project=getProjectForCase(h.appId,a.id);
    urls.add(base+"/"+(project?.slug??"plan/"+encodeURIComponent(h.appId)));
