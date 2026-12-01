@@ -59,5 +59,11 @@ export function projectTimelineRows(data: TimelineData, today = new Intl.DateTim
     if (!grouped.size && (pz || !data.cityDecisions?.length) && fallbackDay && !(data.currentStage==="Decided" && fallbackDay>today))rows.push({stage,date:fallbackDay,text:fallbackDay<=today?"Met "+formatDay(fallbackDay)+", result pending minutes or decision letter.":"Upcoming: "+formatDay(fallbackDay),source:date?evidenceSourceHref(date):upcoming?.agendaUrl??upcoming?.sourceUrl??appearance?.sourceUrl});
     else if(!grouped.size && (pz || !data.cityDecisions?.length) && stage===data.currentStage)rows.push({stage,text:pz?"No hearing scheduled yet.":"Council date not set"});
   }
-  return rows;
+  // Every known appearance survives later hearings and outcomes for the same body.
+  for(const appearance of data.appearances.filter(a=>a.isHearing)){
+    const stage:ProjectStage=/P&Z|Planning/i.test(appearance.body)?"P&Z hearing":/Council|Board/i.test(appearance.body)?"Council hearing":"Under review";
+    if(rows.some(r=>r.stage===stage&&r.date===appearance.date))continue;
+    rows.push({stage,date:appearance.date,text:appearance.date<=today?"Met "+formatDay(appearance.date)+", result pending minutes or decision letter.":"Upcoming: "+formatDay(appearance.date),source:appearance.sourceUrl});
+  }
+  return rows.sort((a,b)=>PROJECT_STAGES.indexOf(a.stage)-PROJECT_STAGES.indexOf(b.stage)||(a.date&&b.date?a.date.localeCompare(b.date):0));
 }

@@ -1,10 +1,9 @@
-import {normalizeMapStage} from "./maps/refresh";
+import {projectContentFingerprint} from "./project-content-fingerprint";
 import {caseReportPages} from "./timeline/report-pages";
 import {downloadDocument,digest} from "./timeline/ingest";
 import {extractNativePdfChunk,ocrMissingPages} from "./timeline/extract";
 import {cacheContentPages} from "./project-content-store";
 import {backfillDecisionDates} from "./maps/decision-backfill";
-import {createHash} from "node:crypto";
 import {JURISDICTIONS} from "./maps/jurisdictions";
 import {caseCatalog} from "./case-catalog";
 import {getEvidenceStore,acquireLease,releaseLease} from "./timeline/store";
@@ -22,7 +21,7 @@ export async function enrichProjectContent({budgetMs=240000,areaId,caseId}:{budg
  for(const config of Object.values(JURISDICTIONS).filter(c=>c.area?.status==="live"&&(!areaId||c.id===areaId))){
   const lease=await acquireLease(store,"resident-content:"+config.id,300000);if(!lease)continue;
   try{
-  const feed=await config.loadCases?.(),cases=caseCatalog(feed).filter(h=>(caseId?h.appId===caseId:!["Decided","Recorded"].includes(normalizeMapStage(config,h))&&!/^(?:withdrawn|expired)/i.test(h.appStatus))).sort((a,b)=>(a.meetings.find(m=>m.date>=new Date().toISOString().slice(0,10))?.date??"9999").localeCompare(b.meetings.find(m=>m.date>=new Date().toISOString().slice(0,10))?.date??"9999"));
+  const feed=await config.loadCases?.(),cases=caseCatalog(feed).filter(h=>(!caseId||h.appId===caseId)).sort((a,b)=>(a.meetings.find(m=>m.date>=new Date().toISOString().slice(0,10))?.date??"9999").localeCompare(b.meetings.find(m=>m.date>=new Date().toISOString().slice(0,10))?.date??"9999"));
   await backfillDecisionDates(config.id,feed);
   const counts={area:config.id,active:cases.length,checked:0,generated:0,cached:0,fallback:0,deferred:0};report.push(counts);const old=await readProjectContent(config.id,cases.map(h=>h.appId));
   for(const h of cases){if(Date.now()>deadline-5000)break;
@@ -34,7 +33,7 @@ export async function enrichProjectContent({budgetMs=240000,areaId,caseId}:{budg
     const text=JSON.stringify(source);if((source.request?.length??0)>20||source.lots){const hash=digest(text);docs.push({id:"feed:"+config.id+":"+h.appId,hash,areaId:config.id,url:!h.description&&!h.summary&&agenda?agenda.url:h.externalUrl??config.area!.sources.cases??"",title:h.appId+" official filing record",kind:"case-record",caseIds:[h.appId],state:"complete",checkedAt:feed?.refreshedAt??new Date().toISOString(),pages:[{page:1,text,method:"structured"}]});}
    }
    docs.sort((a,b)=>Number(a.kind!=="staff-report")-Number(b.kind!=="staff-report")||Number(b.id.startsWith("feed:"))-Number(a.id.startsWith("feed:")));
-   const fingerprint=createHash("sha256").update("resident-content-v2-record-attribution"+JSON.stringify([h.displayTitle,h.appScope,h.description,docs.map(d=>[d.id,d.hash])])).digest("hex");
+   const fingerprint=projectContentFingerprint(h,docs,publicFields(state,[h.appId],config.id).map(f=>[f.key,f.value,f.status,f.documentHash]));
    if(old[h.appId]?.fingerprint===fingerprint&&(old[h.appId].status!=="deferred"||Date.parse(old[h.appId].retryAt??"")>Date.now())&&!docs.some(d=>d.contentNextPage!=null&&d.contentNextPage<=(d.contentTotalPages??0))){counts.cached++;if(old[h.appId].status==="deferred")counts.deferred++;continue;}
    counts.checked++;const copy=popupApplicationCopy(publicFields(state,[h.appId],config.id));
    const value:ProjectContent={fingerprint,headline:copy.headline??cleanResidentTitle(h.displayTitle??h.appScope??h.appTypeLabel,h.appTypeLabel),explanation:copy.explanation,aiGenerated:Boolean(copy.explanation),status:copy.explanation?"ready":"fallback",checkedAt:new Date().toISOString(),impacts:[]};
@@ -46,7 +45,7 @@ export async function enrichProjectContent({budgetMs=240000,areaId,caseId}:{budg
       const chunk=await extractNativePdfChunk(bytes,{startPage:hash===doc.hash?doc.contentNextPage??1:1,deadline:Math.min(deadline-35000,Date.now()+50000)});
       if(chunk.nextPage>chunk.totalPages&&chunk.pages.length&&chunk.pages.every(p=>p.text.trim().length<30))chunk.pages=await ocrMissingPages(bytes,chunk.pages);
       pages=hash===doc.hash?[...new Map([...(pages??[]),...chunk.pages].map(p=>[p.page,p])).values()].sort((a,b)=>a.page-b.page):chunk.pages;
-      doc.hash=hash;doc.contentNextPage=chunk.nextPage;doc.contentTotalPages=chunk.totalPages;await cacheContentPages(doc.id,hash,chunk.pages,chunk);value.fingerprint=createHash("sha256").update("resident-content-v2-record-attribution"+JSON.stringify([h.displayTitle,h.appScope,h.description,docs.map(d=>[d.id,d.hash])])).digest("hex");
+      doc.hash=hash;doc.contentNextPage=chunk.nextPage;doc.contentTotalPages=chunk.totalPages;await cacheContentPages(doc.id,hash,chunk.pages,chunk);value.fingerprint=projectContentFingerprint(h,docs,publicFields(state,[h.appId],config.id).map(f=>[f.key,f.value,f.status,f.documentHash]));
 
     }catch(e){errors.push(config.id+"/"+h.appId+" report: "+(e instanceof Error?e.message:"unavailable"));}
 

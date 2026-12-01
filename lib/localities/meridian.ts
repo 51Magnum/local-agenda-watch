@@ -1,5 +1,5 @@
-import {sourceIsStale,sourceFailureCode} from "./source-freshness";
-import {unstable_cache}from "next/cache";
+import {sourceFailureCode} from "./source-freshness";
+import { readCache as unstable_cache } from "@/lib/read-cache";
 import {geoQuery}from "@/lib/maps/gis";
 import {readSourceFeed,saveSourceFeed}from "./source-cache";
 import {composeMeridianFeed,meridianHtml,parseMeridianNotices,parseMeridianMeetings,parseMeridianAgenda,MERIDIAN_CASES,MERIDIAN_WHERE,MERIDIAN_NOTICES,MERIDIAN_PORTALS,type MeridianCase,type MeridianNotice}from "@/lib/sources/meridian";
@@ -27,8 +27,9 @@ export async function refreshMeridianFeed(){
  if(!features.length&&records.status==="rejected"&&!notices.length)throw new Error("Meridian sources unavailable");
  const feed=composeMeridianFeed(features,notices,meetings);
  feed.agendaRefreshedAt=agendaUnavailable?(previous?.agendaRefreshedAt??previous?.refreshedAt):new Date().toISOString();
- feed.scheduleUnavailable=(scheduleUnavailable&&sourceIsStale(noticeCheckedAt))||(agendaUnavailable&&sourceIsStale(feed.agendaRefreshedAt));feed.dataUnavailable=records.status==="rejected";
+ feed.scheduleUnavailable=scheduleUnavailable||agendaUnavailable;feed.dataUnavailable=records.status==="rejected";
  feed.scheduleRefreshedAt=noticeCheckedAt;
+ if(scheduleUnavailable||agendaUnavailable||feed.dataUnavailable)feed.lastError=noticeFailure||"Official GIS or meeting archive fetch failed; cached records retained";
  try{await saveSourceFeed("meridian",feed);}catch{console.error("[meridian] Source snapshot could not be saved");}
  return feed;
 }

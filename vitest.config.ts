@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     include: ["**/*.test.{ts,tsx}"],
     environment: "node",
+    // Bound simultaneous PDF/PGlite imports so the existing five-second tests remain reliable.
+    maxWorkers: process.env.CI ? 2 : 4,
     env: {VERCEL_ENV:"production"},
   },
 });

@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   // Re-read under the scheduler lease so simultaneous invocations cannot both claim the same slot.
   snapshot=await readSchedule();plan=planSchedule(snapshot,AREAS,now,{manual,force});
   if(!plan)return skipped("This slot completed while waiting for the scheduler lease",true);
-  if(force)for(const tag of [...Object.values(AREAS).filter(a=>a.status==="live").map(a=>a.id+":cases"),"nampa:pz:active","nampa:pz:completed","nampa:scheduled","nampa:primegov"])revalidateTag(tag,{expire:0});
+  if(plan.fullSweep)for(const tag of [...Object.values(AREAS).filter(a=>a.status==="live").map(a=>a.id+":cases"),"nampa:pz:active","nampa:pz:completed","nampa:scheduled","nampa:primegov"])revalidateTag(tag,{expire:0});
   if(discoverOnly)plan.modes.push("source-discovery-only");
   console.info("[timeline:scheduler]",JSON.stringify({modes:plan.modes,meetings:plan.meetingIds.length,fullSweep:plan.fullSweep}));
   let store;
@@ -50,6 +50,8 @@ export async function GET(request: Request) {
     const {run,maps,feeds,checkedCases}=await refreshTimelines(store,{plan,discoverOnly,includeMaps:plan.fullSweep,meetingDatesByArea:plan.fullSweep?undefined:meetingDatesByArea});
     nextSchedule=finishSchedule(snapshot,plan,feeds,await store.read(),AREAS,new Date(),checkedCases);
     revalidateTag("case-timeline-v2",{expire:0});
+    for(const areaId of Object.keys(feeds))revalidateTag("map-area:"+areaId,{expire:0});
+    revalidateTag("map-case-index-v1",{expire:0});
     console.warn("[timeline:health]",JSON.stringify((await import("@/lib/timeline/health")).timelineHealth(nextSchedule,AREAS)));
     return Response.json({status:"completed",sweeps:nextSchedule.sweeps,modes:plan.modes,maps,checked:run.checked,processed:run.processed,skipped:run.skipped,areas:run.areas,hosts:run.hosts,
       tokens:{calls:run.usage?.length??0,input:run.usage?.reduce((n,u)=>n+u.inputTokens,0)??0,output:run.usage?.reduce((n,u)=>n+u.outputTokens,0)??0,total:run.usage?.reduce((n,u)=>n+u.totalTokens,0)??0},

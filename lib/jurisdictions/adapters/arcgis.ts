@@ -1,3 +1,4 @@
+import {officialHtmlApplications} from "./caldwell";
 import type {FeatureCollection,Geometry} from "geojson";
 import {SourceHttp} from "../http";
 import type {JurisdictionDefinition} from "../types";
@@ -28,6 +29,7 @@ export function applicationFromFeature(config:JurisdictionDefinition,f:FeatureCo
 }
 export function applicationAdapter(config:JurisdictionDefinition,http:SourceHttp,options:{geolocate?:boolean}={}):ApplicationAdapter {
  if(config.legacyPublic)return legacyAdapters(config,()=>legacyFeed(config)).applications;
+ if(config.applications.adapter==="officialHtml")return officialHtmlApplications(config,http);
  const gis=arcgisAdapter(http,config.applications.params.attributeOnly===true,publicApplicationFields(config)?.join(",")),url=String(config.applications.params.url??""),where=String(config.applications.params.where??"1=1");
  return{listApplications:async since=>{if(config.applications.adapter==="none")return [];if(config.applications.adapter!=="arcgisFeatureLayer")throw Error("Accela logged-in scraping is not supported; configure a public inventory layer");const features=await gis.query(url,where);const apps=features.features.map(f=>applicationFromFeature(config,f)).filter(a=>a.recordId&&(!since||!a.received||a.received>=since));return options.geolocate===false?apps:geolocateApplications(config,apps,arcgisAdapter(http));},getApplication:async id=>{const field=(config.applications.params.fields as Record<string,string>)?.id;if(!field||!/^\w+$/.test(field))throw Error("Application ID field is not configured");const f=await gis.query(url,"("+where+") AND "+field+"='"+id.replace(/'/g,"''")+"'");return f.features[0]?(await geolocateApplications(config,[applicationFromFeature(config,f.features[0])],arcgisAdapter(http)))[0]:undefined;},healthcheck:async()=>{if(!url)return [];try{await gis.metadata(url);const count=await http.json<{count?:number}>(url+"/query?"+new URLSearchParams({f:"json",where,returnCountOnly:"true"}));if(http.checks.at(-1))http.checks.at(-1)!.records=count.count;}catch{}return http.checks;}};
 }

@@ -27,18 +27,18 @@ export type AreaDefinition = {
 };
 const ROUTE_AREAS:Record<string,AreaDefinition>=Object.fromEntries(routeJurisdictions().map(d=>{
  if(isPreview()){const review=readReviewSnapshot(d.id);return review?[d.id,review.area]:[];}
- const boundary=registryBoundaries[d.id+":boundary"] as AreaDefinition["boundary"]|undefined;
+ const boundary=(registryBoundaries[d.id+":boundary"] as AreaDefinition["boundary"]|undefined)??(!d.legacyPublic?readReviewSnapshot(d.id)?.area.boundary:undefined);
  if(!boundary){if(d.legacyPublic)throw Error("Published jurisdiction has no verified boundary cache: "+d.id);return [];}
  const hosts=d.recordPageHosts;
  return [d.id,{...d.area,...!d.legacyPublic?{color:d.color,boundarySources:d.area.boundarySources.map(url=>officialGisLink(url)!)}:{},id:d.id,slug:d.id,name:d.name,type:d.type,state:d.state,status:"live",timezone:d.legacyPublic?"America/Denver":d.timezone,boundary,
  ...(registryBoundaries[d.id+":coverageBoundary"]?{coverageBoundary:registryBoundaries[d.id+":coverageBoundary"] as AreaDefinition["boundary"]}:{}),
  ...(hosts?{recordPage:(context:RecordPageContext)=>recordPageOnHosts(context,hosts)}:{})}];
 }).filter(row=>row.length));
-export const AREAS:Record<string,AreaDefinition>=Object.fromEntries(publicJurisdictions().map(d=>[d.id,ROUTE_AREAS[d.id]]));
+export const AREAS:Record<string,AreaDefinition>=Object.fromEntries(publicJurisdictions().filter(d=>ROUTE_AREAS[d.id]).map(d=>[d.id,ROUTE_AREAS[d.id]]));
 export const FEATURED_AREA_ID="nampa";
 export async function visibleAreas(){
  if(isPreview())return publicJurisdictions().flatMap(d=>{const review=readReviewSnapshot(d.id);if(!review)return [];const area={...review.area,boundaryRevision:review.sourceSnapshotHash};ROUTE_AREAS[d.id]=area;AREAS[d.id]=area;return [area];});
- return (await Promise.all(routeJurisdictions().map(async d=>{
+ return (await Promise.all(routeJurisdictions().filter(d=>d.launchStatus==="public").map(async d=>{
   if(d.legacyPublic)return ROUTE_AREAS[d.id];
   try{const snapshot=await(await import("../jurisdictions/self-check-store")).readPublished(d.id);if(!snapshot?.boundary){delete AREAS[d.id];return;}
    const area:AreaDefinition={...d.area,id:d.id,slug:d.id,name:d.name,type:d.type,state:d.state,status:"live",timezone:d.timezone,color:d.color,boundary:snapshot.boundary,coverageBoundary:snapshot.coverageBoundary,boundaryRevision:snapshot.selfCheck?.snapshotHash??snapshotHash(snapshot)};

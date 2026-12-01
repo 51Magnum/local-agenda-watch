@@ -8,7 +8,7 @@ vi.mock("@/lib/sources/meridian",async importOriginal=>({...await importOriginal
 import {refreshMeridianFeed} from "./meridian";
 import {MERIDIAN_NOTICES} from "@/lib/sources/meridian";
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();});
-it.each([["2026-10-24T12:00:00Z",false],["2026-11-02T12:00:00Z",true]])("retains verified notices on a 403; stale warning at %s is %s",async(now,stale)=>{
+it.each([["2026-10-24T12:00:00Z",true],["2026-11-02T12:00:00Z",true]])("retains verified notices on a 403; latest failure warning at %s is %s",async(now,stale)=>{
  vi.useFakeTimers();vi.setSystemTime(new Date(now));mocks.read.mockResolvedValue(undefined);mocks.save.mockResolvedValue(undefined);
  mocks.html.mockImplementation(async(url:string)=>{if(url===MERIDIAN_NOTICES)throw new Error("Meridian source HTTP 403");return "index";});
  const log=vi.spyOn(console,"error").mockImplementation(()=>{});

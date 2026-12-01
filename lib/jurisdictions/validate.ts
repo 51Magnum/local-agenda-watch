@@ -1,6 +1,6 @@
 import {withJurisdictionColors} from "../areas/jurisdiction-colors.mjs";
 import type {JurisdictionDefinition} from "./types";
-const platforms=new Set(["primegov","iqm2","escribe","adaFileBrowse","municipalClerk","countyLandHearings","civicplusArchive","municodePublishPage","sanityNotices","granicusPublisher"]);
+const platforms=new Set(["primegov","iqm2","escribe","adaFileBrowse","municipalClerk","countyLandHearings","civicplusArchive","municodePublishPage","sanityNotices","granicusPublisher","civicclerk","openCitiesDocket"]);
 function assert(value:unknown,message:string):asserts value {if(!value)throw Error("Jurisdiction config: "+message);}
 export function contrastWithWhite(hex:string) {
  const channels=hex.slice(1).match(/../g)!.map(s=>parseInt(s,16)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);
@@ -25,7 +25,7 @@ export function validateJurisdictions(input:unknown[],recordedApprovals:Readonly
   const urls=[d.boundary.url,...Object.values(d.gis),...d.agenda.map(s=>String(s.params.baseUrl??s.params.url??"")),...(d.participation.testimonySignupUrl?[d.participation.testimonySignupUrl]:[])];
   for(const url of urls.filter(Boolean)){const u=new URL(url!);assert(u.protocol==="https:"&&!u.username&&!u.password,d.id+" HTTPS endpoint required");}
   assert(d.agenda.length>0&&d.agenda.every(s=>platforms.has(s.adapter)&&s.bodies.length>0),d.id+" agenda platform/bodies");
-  assert(["arcgisFeatureLayer","accelaAca","none"].includes(d.applications.adapter),d.id+" application platform");
+  assert(["arcgisFeatureLayer","accelaAca","officialHtml","none"].includes(d.applications.adapter),d.id+" application platform");
   assert(d.hearingBodies.length>0&&new Set(d.hearingBodies.map(b=>b.key)).size===d.hearingBodies.length,d.id+" hearing bodies");
   for(const body of d.hearingBodies){assert(["recommending","deciding","design","quasi-judicial"].includes(body.role),d.id+" hearing-body role");new RegExp(body.agendaBodyMatch,"i");}
   for(const source of d.agenda)for(const window of [source,...Object.values(source.bodyWindows??{})]){if(window.activeFrom)assert(/^\d{4}-\d{2}-\d{2}$/.test(window.activeFrom),d.id+" source start date");if(window.activeUntil)assert(/^\d{4}-\d{2}-\d{2}$/.test(window.activeUntil),d.id+" source end date");if(window.activeFrom&&window.activeUntil)assert(window.activeFrom<=window.activeUntil,d.id+" inverted source window");}

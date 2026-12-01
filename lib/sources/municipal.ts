@@ -1,3 +1,5 @@
+import {requirePublicHtml} from "./access-check";
+import { withRelatedHearings } from "../related-hearings";
 import {load} from "cheerio";
 import type {Feature} from "geojson";
 import type {Hearing,HearingFeed,AgendaMeeting} from "@/lib/localities/types";
@@ -54,9 +56,9 @@ export function parseKunaArchive(html:string,body:string,sourceUrl:string,kind:"
  return $("a[href*='ADID=']").toArray().flatMap(el=>{const a=$(el),title=clean(a.text()),m=title.match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})\b/);if(!m||/cancel/i.test(title))return [];const date=`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,id=new URL(a.attr("href")!,sourceUrl).searchParams.get("ADID"),url="https://www.kunacity.id.gov/Archive/ViewFile/Item/"+id;return [{id:body+date,body,bodyLabel:body==="P&Z"?"Planning & Zoning Commission":body,title,date,dateLabel:date,sourceUrl,...(kind==="agenda"?{agendaUrl:url}:kind==="packet"?{packetUrl:url}:{minutesUrl:url}),items:[]}];});
 }
 export function parseStarMeetings(html:string,sourceUrl:string):AgendaMeeting[]{
- const $=load(html);if(!$("table.mcm").length)throw new Error("Meeting table missing");
+ const $=load(requirePublicHtml(html));if(!$("table.mcm").length)throw new Error("Meeting table missing");
  const canceled=new Set($("table.mcm tr").toArray().filter(el=>/City Council.*CANCEL/i.test(clean($(el).find("td.meeting").text()))).map(el=>clean($(el).find("td.date").text())));
- return $("table.mcm tr").toArray().flatMap(el=>{const r=$(el),title=clean(r.find("td.meeting").text()),m=clean(r.find("td.date").text()).match(/^(\d+)\/(\d+)\/(\d{4})$/);if(!m||!/City Council/i.test(title)||/cancel/i.test(title)||canceled.has(clean(r.find("td.date").text())))return [];const date=`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,link=(cls:string)=>{const href=r.find("td."+cls+" a").attr("href");return href?new URL(href,sourceUrl).href:undefined;};return [{id:"City Council"+date,body:"City Council",bodyLabel:"City Council",title,date,dateLabel:date,location:MUNICIPAL_SOURCES.star.location,sourceUrl,agendaUrl:link("agenda"),packetUrl:link("packet"),minutesUrl:link("minutes"),videoUrl:link("multimedia"),items:[]}];});
+ return $("table.mcm tr").toArray().flatMap(el=>{const r=$(el),title=clean(r.find("td.meeting").text()),m=clean(r.find("td.date").text()).match(/^(\d+)\/(\d+)\/(\d{4})$/);if(!m||!/City Council|Planning.*Zoning|P&Z/i.test(title)||/cancel/i.test(title)||/City Council/i.test(title)&&canceled.has(clean(r.find("td.date").text())))return [];const date=`${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`,link=(cls:string)=>{const href=r.find("td."+cls+" a").attr("href");return href?new URL(href,sourceUrl).href:undefined;};const body=/City Council/i.test(title)?"City Council":"P&Z";return [{id:body+date,body,bodyLabel:body==="P&Z"?"Planning & Zoning Commission":body,title,date,dateLabel:date,location:MUNICIPAL_SOURCES.star.location,sourceUrl,agendaUrl:link("agenda"),packetUrl:link("packet"),minutesUrl:link("minutes"),videoUrl:link("multimedia"),items:[]}];});
 }
 export function parseEagleMeetings(html:string,sourceUrl:string):AgendaMeeting[]{
  const $=load(html);if(!$("a[href*='AgendaViewer']").length)throw new Error("Meeting archive missing");
@@ -96,6 +98,8 @@ export function addAgendaCases(area:MunicipalId,cases:Map<string,MunicipalCase>,
 export function composeMunicipalFeed(cases:MunicipalCase[],meetings:AgendaMeeting[],now=new Date()):HearingFeed{
  for(const h of cases){for(const hearing of h.meetings){const meeting=meetings.find(m=>m.body===hearing.body&&m.date===hearing.date);if(meeting){hearing.time=meeting.localStartTime??hearing.time;hearing.agendaUrl=meeting.agendaUrl??hearing.agendaUrl;hearing.minutesUrl=meeting.minutesUrl??hearing.minutesUrl;}}
  const stage=municipalStage(h,now);h.appPhaseRaw=stage;h.appPhase=stage==="P&Z"?"PZ Commission":stage==="Council/Board"?"City Council":"Review";h.displayTitle=municipalTitle(h);h.summary=municipalSummary(h);h.meetings.sort((a,b)=>a.date.localeCompare(b.date));}
+ const relatedFeed={active:cases,completed:[]};
+ cases=cases.map(c=>({...c,...withRelatedHearings(c,relatedFeed)}));
  return {active:cases.filter(c=>!c.decisionRecorded),completed:cases.filter(c=>c.decisionRecorded),agendaMeetings:meetings,refreshedAt:now.toISOString()};
 }
 export function municipalRecord(h:Hearing):PublicCaseRecord{

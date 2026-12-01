@@ -1,3 +1,4 @@
+import {recordSourceFetch} from "../source-health-store";
 import {normalizeBoundaryGeometry} from "../maps/boundary-geometry";
 import {verifyBoundarySource,collectionCoverage} from "./boundary-source";
 import {retainRecentOrHeard} from "./collection-window";
@@ -24,7 +25,11 @@ type CollectOptions={days?:number;write?:boolean;selfCheck?:boolean;budgetMs?:nu
 export async function collectJurisdiction(areaId:string,options:CollectOptions={}){
  if(!jurisdiction(areaId)?.enabled)throw Error("Jurisdiction is disabled or unknown");
  const lease=options.write?await claimCollectionProgress(areaId):undefined;
- try{return await collectWithProgress(areaId,options,lease);}finally{await lease?.release();}
+ try{
+  const result=await collectWithProgress(areaId,options,lease);
+  if(options.write){const failures=result.health.filter(h=>h.state==="blocked"||h.state==="unavailable");await recordSourceFetch(areaId,result.complete&&!failures.length,failures.map(h=>h.reason??h.state).join("; ")||(!result.complete?"Collection incomplete; pending work retained":undefined),result.applications.length);}
+  return result;
+ }catch(error){if(options.write)await recordSourceFetch(areaId,false,error instanceof Error?error.message:String(error));throw error;}finally{await lease?.release();}
 }
 async function collectWithProgress(areaId:string,options:CollectOptions,lease?:Awaited<ReturnType<typeof claimCollectionProgress>>){
  const d=jurisdiction(areaId);if(!d||!d.enabled)throw Error("Jurisdiction is disabled or unknown");
@@ -44,6 +49,10 @@ async function collectWithProgress(areaId:string,options:CollectOptions,lease?:A
  snapshot.meetings=[...new Map(snapshot.meetings.map(m=>[m.body+":"+m.date+":"+m.meetingPageUrl,m])).values()];
  if(d.participation.signupUrlRule==="umbracoEvents"&&d.participation.signupEventsUrl){try{const url=d.participation.signupEventsUrl.replace("{start}",range.start).replace("{end}",range.end),events=await http.json<{Events:{title:string;start:string;url:string}[]}>(url);snapshot.meetings=matchSignupEvents(d,snapshot.meetings,events.Events??[],url);}catch{snapshot.complete=false;}}
  for(const source of d.agenda)if(source.params.hearingsUrl&&source.params.scheduleYear&&source.params.scheduleTables){try{const url=String(source.params.hearingsUrl);snapshot.calendarHints=parseTentativeTable(await http.text(url),url,Number(source.params.scheduleYear),source.params.scheduleTables as {index:number;body:string}[]);}catch{snapshot.complete=false;}}
+ if(d.applications.adapter==="officialHtml")for(const meeting of snapshot.meetings)for(const item of meeting.items){
+  const documents=snapshot.applications.filter(a=>item.caseNumbers.includes(a.recordId)).flatMap(a=>(a.sourceFields.documents??[]) as import("./adapters/types").Attachment[]);
+  item.attachments=[...new Map([...item.attachments,...documents].map(a=>[a.url,a])).values()];
+ }
  await discoverStagingLibraries(snapshot,Math.min(deadline-20000,Date.now()+30000));
  for(const m of snapshot.meetings)for(const a of [...m.attachments,...m.items.flatMap(i=>i.attachments)])if(!allowedAttachment(a,d))snapshot.skipped.push({url:a.url,reason:a.kind==="packet"?"Compiled meeting packet excluded from AI":nativeSampleAllowed(a,d)?"Large report queued for bounded native/page-image sample; remaining pages deferred":a.sizeBytes&&a.sizeBytes>d.documents.maxBytes?"Attachment exceeds native download cap":"Private attendance material excluded",bytes:a.sizeBytes});
  try{const gis=arcgisAdapter(http),boundaryData=await gis.query(d.boundary.url,d.boundary.where);verifyBoundarySource(d.boundary,boundaryData);const boundary=combinePolygons(boundaryData.features);if(!boundary)throw Error("Boundary source has no polygons");snapshot.boundary=normalizeBoundaryGeometry(boundary,null);

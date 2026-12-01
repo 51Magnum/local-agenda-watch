@@ -143,6 +143,48 @@ export const publicAreaEntries=[
     "stateName": "Idaho",
     "stateAbbreviation": "ID",
     "center": [
+      -116.24,
+      43.45
+    ],
+    "boundaryLabel": "Unincorporated Ada County",
+    "boundarySources": [
+      "https://gisprodapi.adacounty.id.gov/arcgis/rest/services/Geopolitical/Geopolitical/MapServer/9/query?where=county_name%3D%27Ada%27&outFields=*&outSR=4326&f=pjson"
+    ],
+    "bodies": {
+      "planning": {
+        "id": "P&Z",
+        "label": "Planning and Zoning Commission",
+        "shortLabel": "P&Z",
+        "stageLabel": "P&Z hearing"
+      },
+      "decision": {
+        "id": "Board of County Commissioners",
+        "label": "Board of County Commissioners",
+        "shortLabel": "Board",
+        "stageLabel": "Board hearing"
+      }
+    },
+    "meetingRules": {
+      "agendaNotice": "Confirm the hearing in its official agenda.",
+      "commentInstructions": "Use the case-specific official meeting and testimony instructions. Published deadlines control."
+    },
+    "sources": {},
+    "coverageNote": "Recent planning applications in unincorporated Ada County. Earlier hearing history may be incomplete; official county records provide the full record.",
+    "id": "ada-county",
+    "slug": "ada-county",
+    "name": "Ada County",
+    "type": "county",
+    "state": "id",
+    "status": "live",
+    "timezone": "America/Boise",
+    "color": "#3f6212"
+  },
+  {
+    "country": "us",
+    "countryName": "United States",
+    "stateName": "Idaho",
+    "stateAbbreviation": "ID",
+    "center": [
       -116.7,
       43.63
     ],
@@ -408,6 +450,49 @@ export const publicAreaEntries=[
     "status": "live",
     "timezone": "America/Denver",
     "color": "#0891b2"
+  },
+  {
+    "country": "us",
+    "countryName": "United States",
+    "stateName": "Idaho",
+    "stateAbbreviation": "ID",
+    "center": [
+      -116.2023,
+      43.615
+    ],
+    "boundaryLabel": "Official city limits",
+    "boundarySources": [
+      "https://gisprodapi.adacounty.id.gov/arcgis/rest/services/Geopolitical/Geopolitical/MapServer/3"
+    ],
+    "bodies": {
+      "planning": {
+        "id": "P&Z",
+        "label": "Planning and Zoning Commission",
+        "shortLabel": "P&Z",
+        "stageLabel": "P&Z hearing"
+      },
+      "decision": {
+        "id": "City Council",
+        "label": "City Council",
+        "shortLabel": "Council",
+        "stageLabel": "Council hearing"
+      }
+    },
+    "meetingRules": {
+      "agendaNotice": "Confirm the hearing in its official agenda.",
+      "commentInstructions": "Use the case-specific official meeting and testimony instructions. Published deadlines control."
+    },
+    "sources": {
+      "flum": "https://services1.arcgis.com/WHM6qC35aMtyAAlN/ArcGIS/rest/services/FutureLandUse/FeatureServer/0"
+    },
+    "id": "boise",
+    "slug": "boise",
+    "name": "Boise",
+    "type": "city",
+    "state": "id",
+    "status": "live",
+    "timezone": "America/Boise",
+    "color": "#9a3412"
   }
 ];
 export const previewBuild=false;

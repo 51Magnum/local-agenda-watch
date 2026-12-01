@@ -50,7 +50,7 @@ export function recordDocuments(area:AreaDefinition,h:Hearing):SourceDocument[]{
  }
  return docs;
 }
-export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?:number;store?:EvidenceStore;deadline?:number;run?:IngestionRun;feeds?:Record<string,HearingFeed>;caseIdsByArea?:Record<string,string[]>;meetingDatesByArea?:Record<string,string[]>}={}){
+export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?:number;store?:EvidenceStore;deadline?:number;run?:IngestionRun;feeds?:Record<string,HearingFeed>;priorityCaseIdsByArea?:Record<string,string[]>;caseIdsByArea?:Record<string,string[]>;meetingDatesByArea?:Record<string,string[]>}={}){
  const deadline=options.deadline??Date.now()+(options.budgetMs??100000),state=options.store?await options.store.read():emptyEvidenceState();
  const areaCases=new Map<string,Set<string>>();
  const warnings:string[]=[],documents:SourceDocument[]=[],caseIds:string[]=[],extractedPages=new Map<string,PageText[]>();
@@ -69,7 +69,7 @@ export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?
   const unresolved=new Set(Object.values(state.documents).filter(d=>(d.areaId??"nampa")===area.id&&!d.caseIds.every(id=>publicFields(state,[id],area.id).some(f=>f.key==="councilDecision"&&f.status==="approved"&&["approved","denied","withdrawn"].includes(f.value)))).flatMap(d=>d.caseIds));
   const areaSelected=options.caseIdsByArea?.[area.id]??selected;
   const eligible=prioritizeCases([...new Map(all.filter(h=>areaSelected?areaSelected.includes(h.appId):!h.decisionRecorded||unresolved.has(h.appId)||h.meetings.some(m=>m.date>=new Date().toISOString().slice(0,10))).map(h=>[h.appId,h])).values()],area.timezone);
-  const ids=[...new Set([...eligible.map(h=>h.appId),...unresolved,...(areaSelected??[])].filter(id=>!areaSelected||areaSelected.includes(id)))];caseIds.push(...ids);areaCases.set(area.id,new Set(ids));
+  const ids=[...new Set([...(options.priorityCaseIdsByArea?.[area.id]??[]),...eligible.map(h=>h.appId),...unresolved,...(areaSelected??[])].filter(id=>!areaSelected||areaSelected.includes(id)))];caseIds.push(...ids);areaCases.set(area.id,new Set(ids));
   if(options.run)(options.run.areas??={})[area.id]={cases:ids.length,visited:0,documents:0,extracted:0};
   if(area.timeline?.adapter==="energov-primegov"){
    if(Date.now()<deadline){const found=await discoverNampaDocuments({store:options.store,feed,caseIds:ids,meetingDates:options.meetingDatesByArea?.[area.id],deadline:Math.min(deadline,Date.now()+20000)});documents.push(...found.documents.map(d=>({...d,areaId:area.id})));warnings.push(...found.warnings);for(const [k,v]of found.extractedPages)extractedPages.set(k,v);if(options.run)options.run.areas![area.id].visited=new Set(found.documents.flatMap(d=>d.caseIds)).size;}

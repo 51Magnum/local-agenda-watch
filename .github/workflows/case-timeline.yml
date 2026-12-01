@@ -2,8 +2,8 @@ name: Refresh case timelines
 on:
   schedule:
     # Cover both Denver windows in MST and MDT. Extra edge hours are harmless 200 skips.
-    - cron: '0,20,40 11-16 * * *'
-    - cron: '0,20,40 20-23,0-1 * * *'
+    - cron: '9,29,49 11-16 * * *'
+    - cron: '9,29,49 20-23,0-1 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -20,7 +20,7 @@ on:
         default: 'https://www.localagendawatch.com'
 permissions: {}
 concurrency:
-  group: case-timeline-ingestion
+  group: case-timeline-ingestion-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   refresh:
