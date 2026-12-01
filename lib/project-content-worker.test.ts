@@ -1,0 +1,22 @@
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const h=vi.hoisted(()=>({old:{status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'},ai:vi.fn(),save:vi.fn()}));
+vi.mock('./project-content-fingerprint',()=>({projectContentFingerprint:()=> 'same'}));
+vi.mock('./maps/jurisdictions',()=>({JURISDICTIONS:{nampa:{id:'nampa',area:{status:'live',sources:{cases:'https://official.example/case'}},loadCases:async()=>({active:[{appId:'CASE',appTypeLabel:'Subdivision',appScope:'151 homes',description:'The applicant proposes 151 homes.',meetings:[]}],completed:[]})}}}));
+vi.mock('./timeline/store',()=>({getEvidenceStore:()=>({readCase:async()=>({documents:{},fields:{}})}),acquireLease:async()=> 'lease',releaseLease:vi.fn()}));
+vi.mock('./maps/decision-backfill',()=>({backfillDecisionDates:vi.fn()}));
+vi.mock('./maps/popup-model',()=>({popupApplicationCopy:()=>({explanation:'Previously verified prose'})}));
+vi.mock('./project-content-store',()=>({readProjectContent:async()=>({CASE:h.old}),saveProjectContent:h.save,cacheContentPages:vi.fn()}));
+vi.mock('./timeline/extract',()=>({structuredResponse:h.ai,normalizeQuote:(s:string)=>s,extractNativePdfChunk:vi.fn(),ocrMissingPages:vi.fn()}));
+import {enrichProjectContent} from './project-content-worker';
+beforeEach(()=>{vi.stubEnv('OPENAI_API_KEY','test');h.old={status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'};vi.clearAllMocks();const fact=(value:string)=>({value,page:1,quote:'The applicant proposes 151 homes.',confidence:1});h.ai.mockResolvedValue({headline:fact('151 proposed homes'),explanation:fact('The applicant proposes 151 homes.')});});
+afterEach(()=>vi.unstubAllEnvs());
+it('normally respects deferred retryAt, then regenerates that same case with the explicit override',async()=>{
+ expect((await enrichProjectContent({areaId:'nampa',caseId:'CASE'})).areas[0]).toMatchObject({cached:1,generated:0});expect(h.ai).not.toHaveBeenCalled();
+ expect((await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true})).areas[0]).toMatchObject({checked:1,generated:1});
+ expect(h.ai).toHaveBeenCalledOnce();expect(h.save).toHaveBeenCalledWith('nampa','CASE',expect.objectContaining({status:'ready',aiGenerated:true,explanation:'The applicant proposes 151 homes.'}));
+});
+it('does not bypass the ready cache or suppress AI errors and retry scheduling',async()=>{
+ h.old.status='ready';await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(h.ai).not.toHaveBeenCalled();
+ h.old.status='deferred';h.ai.mockRejectedValue(Error('Extraction API HTTP 401 (invalid_api_key)'));
+ const result=await enrichProjectContent({areaId:'nampa',caseId:'CASE',retryDeferred:true});expect(result.errors[0]).toContain('invalid_api_key');expect(h.save).toHaveBeenCalledWith('nampa','CASE',expect.objectContaining({status:'deferred',retryAt:expect.any(String)}));
+});

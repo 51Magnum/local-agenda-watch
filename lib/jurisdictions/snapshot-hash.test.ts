@@ -11,3 +11,8 @@ it("uses stable key order but invalidates approval for changed content or incomp
  expect(snapshotHash({...snapshot,complete:false})).not.toBe(snapshotHash(snapshot));
  expect(snapshotHash({...snapshot,applications:[{recordId:"202601398-CU",description:"Changed proposal"} as never]})).not.toBe(snapshotHash(snapshot));
 });
+
+it("keeps approval bound to case content when only its successful fetch clock changes",()=>{
+ const app={recordId:"ANN-26-01",description:"Proposed homes",lastCheckedAt:"2026-12-01T12:00:00Z"} as never;
+ expect(snapshotHash({...snapshot,applications:[app]})).toBe(snapshotHash({...snapshot,applications:[{...app as object,lastCheckedAt:"2026-12-02T12:00:00Z"} as never]}));
+});

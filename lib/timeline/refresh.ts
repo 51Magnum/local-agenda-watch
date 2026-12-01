@@ -17,7 +17,7 @@ export async function refreshTimelines(store:EvidenceStore,{budgetMs=280000,disc
  return withDbTransfer(()=>withRun(store,run,async()=>{
   try{
    const maps=includeMaps?await refreshConfiguredMaps():undefined;
-   const discovery=await discoverCaseDocuments({store,run,priorityCaseIdsByArea:plan?.recheckCaseIdsByArea,caseIdsByArea:plan?.caseIdsByArea,meetingDatesByArea,deadline:Math.min(deadline-60000,Date.now()+100000)});
+   const discovery=await discoverCaseDocuments({store,run,onCaseChecked:(area,id)=>{const ids=checkedCases[area]??=[];if(!ids.includes(id))ids.push(id);},priorityCaseIdsByArea:plan?.recheckCaseIdsByArea,caseIdsByArea:plan?.caseIdsByArea,meetingDatesByArea,deadline:Math.min(deadline-60000,Date.now()+100000)});
    try{await refreshHearingMeetings(discovery.feeds,{deadline:Math.min(deadline-45000,Date.now()+45000)});}catch{run.errors.push("Upcoming meeting-link storage unavailable; existing links retained.");}
    run.errors.push(...discovery.warnings);await checkpointRun(store,run);
    let documents=discoverOnly?discovery.documents.filter(d=>d.content!==undefined):discovery.documents;

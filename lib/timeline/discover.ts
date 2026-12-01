@@ -35,7 +35,7 @@ export async function discoverNampaDocuments(options: { caseIds?: string[]; budg
   const locality = getLocality("nampa")!;
   const cached = options.store ? await options.store.read() : emptyEvidenceState();
   const extractedPages = new Map<string, PageText[]>();
-  const warnings: string[] = [];
+  const warnings: string[] = [], checkedCases:string[]=[];
   const feed: HearingFeed | undefined = options.feed ?? await locality.getHearings!().catch((error: unknown) => { warnings.push("Case feed unavailable: " + String(error)); return undefined; });
   const configured = process.env.TIMELINE_CASE_IDS ?? "*";
   const unresolved = [...new Set(Object.values(cached.documents).flatMap((document) => document.caseIds))].filter((caseId) => !publicFields(cached, [caseId]).some((field) => field.key === "councilDecision" && field.status === "approved" && ["approved", "denied", "withdrawn"].includes(field.value)));
@@ -59,6 +59,7 @@ export async function discoverNampaDocuments(options: { caseIds?: string[]; budg
         locality.energov.getPlanAttachments(planId, { revalidate: 0 }).catch((error: unknown) => { warnings.push(caseId + " document list unavailable: " + String(error)); return null; }),
         locality.energov.getPlanWorkflowActivities?.(planId).catch(() => []) ?? Promise.resolve([]),
       ]);
+      if(plan&&attachments)checkedCases.push(caseId);
       if (plan) {
         const fields: NonNullable<SourceDocument["fields"]> = [];
         const add = (key: FieldKey, value: string | undefined, label: string) => { if (value) fields.push({ key, value, quote: label + ": " + value, page: null }); };
@@ -173,7 +174,7 @@ export async function discoverNampaDocuments(options: { caseIds?: string[]; budg
   const unique = new Map<string, SourceDocument>();
   for (const document of documents) { const old = unique.get(document.url); unique.set(document.url, old ? { ...old, caseIds: [...new Set([...old.caseIds, ...document.caseIds])] } : document); }
   const rank = (kind: DocumentKind) => kind === "case-record" ? 0 : kind === "pz-decision" || kind === "council-decision" ? 1 : kind === "findings" ? 2 : kind === "staff-report" ? 3 : 4;
-  return { documents: [...unique.values()].sort((a, b) => rank(a.kind) - rank(b.kind)), warnings, caseIds, extractedPages };
+  return { documents: [...unique.values()].sort((a, b) => rank(a.kind) - rank(b.kind)), warnings, caseIds, extractedPages, checkedCases };
 }
 
 export { discoverCaseDocuments } from "./discover-areas";

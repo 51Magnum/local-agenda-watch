@@ -100,7 +100,7 @@ export type EnerGovClient = {
     opts?: FetchOpts
   ): Promise<EnerGovAttachment[]>;
   getAttachmentMetadata?(attachmentId: string): Promise<Record<string, unknown> | null>;
-  downloadAttachment?(attachmentId: string): Promise<Uint8Array>;
+  downloadAttachment?(attachmentId: string, options?: {timeoutMs?:number}): Promise<Uint8Array>;
   downloadPublicAttachment?(attachmentId: string, options?: {timeoutMs?:number}): Promise<Uint8Array>;
   getPlanWorkflowActivities?(planId: string): Promise<Record<string, unknown>[]>;
   /** Public URL for the plan detail page in the citizen portal. */
@@ -133,8 +133,8 @@ export function createEnerGovClient(config: EnerGovConfig): EnerGovClient {
   }
 
   const attachmentHeaders = (id: string) => ({ FileID: id, FileToken: "", DownloadProvider: "attachment", FileType: "attachment", AllowViewCorrection: "false" });
-  const metadata = async (id: string) => {
-    const env = await call<Record<string, unknown>>("/energov/attachments/metadata/", { revalidate: 0 }, attachmentHeaders(id));
+  const metadata = async (id: string, timeoutMs?:number) => {
+    const env = await call<Record<string, unknown>>("/energov/attachments/metadata/", { revalidate: 0, timeoutMs }, attachmentHeaders(id));
     return env?.Success && env.Result ? env.Result : null;
   };
   return {
@@ -149,7 +149,7 @@ export function createEnerGovClient(config: EnerGovConfig): EnerGovClient {
       return env?.Success && Array.isArray(env.Result) ? env.Result : [];
     },
     getAttachmentMetadata: metadata,
-    async downloadAttachment(attachmentId) { return download(attachmentId, true); },
+    async downloadAttachment(attachmentId, options) { return download(attachmentId, true, options?.timeoutMs); },
     async downloadPublicAttachment(attachmentId, options) { return download(attachmentId, false, options?.timeoutMs); },
     async getPlanAttachments(planId, opts = {}) {
       const env = await call<{ Attachments: EnerGovAttachment[] }>(`/energov/entity/attachments/search/entityattachments/${planId}/${EnerGovModule.Plan}/true`, opts);
@@ -164,7 +164,7 @@ export function createEnerGovClient(config: EnerGovConfig): EnerGovClient {
       const deadline=Date.now()+timeoutMs;
       // Contract verified in the city's public FileDownloadService. IsOnline
       // indicates how a file was uploaded, not whether it is publicly visible.
-      const info = await metadata(attachmentId);
+      const info = await metadata(attachmentId,Math.min(15000,timeoutMs));
       const size = Number(info?.FileSize), token = info?.FileToken;
       if (!info || info.IsFileSecure === true || isPrivateDocument(String(info.FileName)) || !Number.isSafeInteger(size) || size <= 0 || size > 45000000 || typeof token !== "string" || !token || !(pdfOnly ? /\.pdf$/i : /\.(?:pdf|png|jpe?g|webp)$/i).test(String(info.FileName))) throw new Error("Invalid public PDF metadata");
       const chunks: Uint8Array[] = [];
@@ -173,16 +173,26 @@ export function createEnerGovClient(config: EnerGovConfig): EnerGovClient {
         const remaining=deadline-Date.now();
         if(remaining<=0)throw new Error("Public document download budget reached");
         const end = Math.min(size - 1, start + chunkSize - 1);
-        const response = await fetch(baseUrl + "/apps/selfservice/api/energov/attachments/rangedownload/", {
-          cache: "no-store", redirect: "error", signal: AbortSignal.timeout(Math.min(15000,remaining)),
-          headers: { ...attachmentHeaders(attachmentId), FileToken: token, range: "bytes=" + start + "-" + end,
-            tenantId: String(config.tenantId), "Tyler-TenantUrl": config.tenantName, "Tyler-Tenant-Culture": culture },
-        });
-        if (!response.ok) throw new Error("Public document HTTP " + response.status);
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const range = response.headers.get("content-range");
-        if (range !== "bytes " + start + "-" + end + "/" + size || bytes.length !== end - start + 1) throw new Error("Public document range mismatch");
-        chunks.push(bytes);
+        let chunk:Uint8Array|undefined;
+        for(let attempt=0;attempt<2;attempt++)try{
+          const response = await fetch(baseUrl + "/apps/selfservice/api/energov/attachments/rangedownload/", {
+            cache: "no-store", redirect: "error", signal: AbortSignal.timeout(Math.max(1,Math.min(15000,deadline-Date.now()))),
+            headers: { ...attachmentHeaders(attachmentId), FileToken: token, range: "bytes=" + start + "-" + end,
+              tenantId: String(config.tenantId), "Tyler-TenantUrl": config.tenantName, "Tyler-Tenant-Culture": culture },
+          });
+          if (!response.ok){await response.body?.cancel();throw new Error("Public document HTTP " + response.status);}
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          const range = response.headers.get("content-range");
+          if (range !== "bytes " + start + "-" + end + "/" + size || bytes.length !== end - start + 1) throw new Error("Public document range mismatch");
+          chunk=bytes;break;
+        }catch(error){
+          // Retry only this unverified chunk; never restart verified ranges or extend the total budget.
+          const transient=error instanceof TypeError||error instanceof Error&&/HTTP (?:500|502|503|504)$/.test(error.message);
+          if(attempt>0||!transient||deadline-Date.now()<500)throw error;
+          await new Promise(resolve=>setTimeout(resolve,250));
+        }
+        if(!chunk)throw new Error("Public document range unavailable");
+        chunks.push(chunk);
       }
       const bytes = new Uint8Array(Buffer.concat(chunks));
       if (pdfOnly && !Buffer.from(bytes.subarray(0, 1024)).includes(Buffer.from("%PDF-"))) throw new Error("Expected public PDF; received an unsupported response");

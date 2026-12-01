@@ -20,11 +20,12 @@ export function parseEnerGovDocumentReference(value: string) {
   const planId = path.replace(/^#\/plan\//i, ""), attachmentId = new URLSearchParams(query).get("attachmentId");
   return GUID.test(planId) && attachmentId && GUID.test(attachmentId) ? { planId, attachmentId } : undefined;
 }
-export async function downloadEnerGovReference(reference: { planId: string; attachmentId: string }): Promise<Uint8Array> {
+export async function downloadEnerGovReference(reference: { planId: string; attachmentId: string },options:{timeoutMs?:number}={}): Promise<Uint8Array> {
+  const deadline=Date.now()+(options.timeoutMs??120000);
   const client = createEnerGovClient({ baseUrl: ORIGIN, tenantId: 1, tenantName: "NampaIDProd" });
   // Recheck ownership and public visibility; never mirror secure or resident attendance files.
-  const files = await client.getPlanAttachments(reference.planId, { revalidate: 0 });
+  const files = await client.getPlanAttachments(reference.planId, { revalidate: 0,timeoutMs:Math.max(1,Math.min(15000,deadline-Date.now())) });
   const file = files.find((a) => a.AttachmentID.toLowerCase() === reference.attachmentId.toLowerCase());
   if (!file || file.IsFileSecure || isPrivateDocument(file.FileName + " " + (file.Notes ?? "")) || !/\.pdf$/i.test(file.FileName)) throw new Error("Document is not a public case PDF");
-  return client.downloadAttachment!(reference.attachmentId);
+  return client.downloadAttachment!(reference.attachmentId,{timeoutMs:Math.max(1,deadline-Date.now())});
 }
