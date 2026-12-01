@@ -50,7 +50,7 @@ export function recordDocuments(area:AreaDefinition,h:Hearing):SourceDocument[]{
  }
  return docs;
 }
-export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?:number;store?:EvidenceStore;deadline?:number;run?:IngestionRun;feeds?:Record<string,HearingFeed>;priorityCaseIdsByArea?:Record<string,string[]>;caseIdsByArea?:Record<string,string[]>;meetingDatesByArea?:Record<string,string[]>}={}){
+export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?:number;store?:EvidenceStore;deadline?:number;run?:IngestionRun;feeds?:Record<string,HearingFeed>;priorityCaseIdsByArea?:Record<string,string[]>;caseIdsByArea?:Record<string,string[]>;meetingDatesByArea?:Record<string,string[]>;onCaseChecked?:(areaId:string,caseId:string)=>void}={}){
  const deadline=options.deadline??Date.now()+(options.budgetMs??100000),state=options.store?await options.store.read():emptyEvidenceState();
  const areaCases=new Map<string,Set<string>>();
  const warnings:string[]=[],documents:SourceDocument[]=[],caseIds:string[]=[],extractedPages=new Map<string,PageText[]>();
@@ -72,10 +72,13 @@ export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?
   const ids=[...new Set([...(options.priorityCaseIdsByArea?.[area.id]??[]),...eligible.map(h=>h.appId),...unresolved,...(areaSelected??[])].filter(id=>!areaSelected||areaSelected.includes(id)))];caseIds.push(...ids);areaCases.set(area.id,new Set(ids));
   if(options.run)(options.run.areas??={})[area.id]={cases:ids.length,visited:0,documents:0,extracted:0};
   if(area.timeline?.adapter==="energov-primegov"){
-   if(Date.now()<deadline){const found=await discoverNampaDocuments({store:options.store,feed,caseIds:ids,meetingDates:options.meetingDatesByArea?.[area.id],deadline:Math.min(deadline,Date.now()+20000)});documents.push(...found.documents.map(d=>({...d,areaId:area.id})));warnings.push(...found.warnings);for(const [k,v]of found.extractedPages)extractedPages.set(k,v);if(options.run)options.run.areas![area.id].visited=new Set(found.documents.flatMap(d=>d.caseIds)).size;}
+   if(Date.now()<deadline){const found=await discoverNampaDocuments({store:options.store,feed,caseIds:ids,meetingDates:options.meetingDatesByArea?.[area.id],deadline:Math.min(deadline,Date.now()+20000)});for(const id of found.checkedCases)options.onCaseChecked?.(area.id,id);documents.push(...found.documents.map(d=>({...d,areaId:area.id})));warnings.push(...found.warnings);for(const [k,v]of found.extractedPages)extractedPages.set(k,v);if(options.run)options.run.areas![area.id].visited=new Set(found.documents.flatMap(d=>d.caseIds)).size;}
    continue;
   }
-  for(const h of eligible){documents.push(...recordDocuments(area,h));if(options.run)options.run.areas![area.id].visited++;
+  for(const h of eligible){
+   // Only a successful fetch from this run advances checks, never an unavailable/cached feed.
+   if(feed&&!feed.dataUnavailable&&!feed.scheduleUnavailable&&Date.parse(feed.lastSuccessAt??feed.refreshedAt??"")>=Date.parse(options.run?.startedAt??new Date().toISOString()))options.onCaseChecked?.(area.id,h.appId);
+   documents.push(...recordDocuments(area,h));if(options.run)options.run.areas![area.id].visited++;
    const roots=[...h.meetings.flatMap(m=>[m.agendaUrl,m.minutesUrl]).filter((url):url is string=>Boolean(url&&!/\.pdf(?:[?#]|$)|\/d\/f\?|DownloadFile|DownloadDocument|Archive\/ViewFile/i.test(url))),h.externalUrl,...(area.id==="meridian"?(h as MeridianCase).meridian?.notices.map(n=>n.filesUrl)??[]:(h as MunicipalCase).municipal?.documents.map(d=>d.url)??[])];
    for(const root of new Set(roots))if(root&&allowedSource(root,area.id)&&/Browse\.aspx|sharepoint\.com|AgendaViewer|MinutesViewer|AgendaOnline|meetings\.municode\.com/i.test(root))libraryJobs.push({area,h,url:root});
   }

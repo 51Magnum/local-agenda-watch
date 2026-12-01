@@ -1,3 +1,4 @@
+import {backfillSourceSuccesses} from "@/lib/source-health-store";
 import {previewMutationResponse} from "@/lib/runtime-environment";
 import {revalidateTag} from "next/cache";
 import { refreshTimelines } from "@/lib/timeline/refresh";
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   let nextSchedule;
   try {
   // Re-read under the scheduler lease so simultaneous invocations cannot both claim the same slot.
-  snapshot=await readSchedule();plan=planSchedule(snapshot,AREAS,now,{manual,force});
+  snapshot=await readSchedule();await backfillSourceSuccesses(snapshot.sweeps);plan=planSchedule(snapshot,AREAS,now,{manual,force});
   if(!plan)return skipped("This slot completed while waiting for the scheduler lease",true);
   if(plan.fullSweep)for(const tag of [...Object.values(AREAS).filter(a=>a.status==="live").map(a=>a.id+":cases"),"nampa:pz:active","nampa:pz:completed","nampa:scheduled","nampa:primegov"])revalidateTag(tag,{expire:0});
   if(discoverOnly)plan.modes.push("source-discovery-only");

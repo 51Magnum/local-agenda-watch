@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from "vitest";
-vi.mock("./discover",()=>({discoverNampaDocuments:vi.fn(async()=>({documents:[],warnings:[],caseIds:[],extractedPages:new Map()}))}));
+vi.mock("./discover",()=>({discoverNampaDocuments:vi.fn(async()=>({documents:[],warnings:[],caseIds:[],checkedCases:[],extractedPages:new Map()}))}));
 import {discoverCaseDocuments,prioritizeCases,recordDocuments} from "./discover-areas";
 import {AREAS} from "@/lib/areas/registry";
 import {countyFromFeature} from "@/lib/sources/canyon-county";
@@ -59,4 +59,15 @@ it("matches previously deferred agenda OCR to cases and discovers minutes withou
  state.documents[documentId(d)].state="processing";state.documents[documentId(d)].caseIds=[];
  const deferred=await discoverCaseDocuments({store:s,feeds,deadline:Date.now()+1000});
  expect(deferred.documents.some(source=>source.url===url)).toBe(true);
+});
+
+it('records fresh case metadata checks even when extraction reuses complete documents, but not failed or old cached feeds',async()=>{
+ const h=countyFromFeature({properties:{PermitNum:'CR2026-0013'}}),onCaseChecked=vi.fn();
+ const startedAt='2026-12-01T12:00:00Z',run={startedAt,checked:0,processed:0,skipped:0,errors:[],areas:{}};
+ const feed={active:[h],completed:[],refreshedAt:'2026-12-01T12:01:00Z',lastSuccessAt:'2026-12-01T12:01:00Z'};
+ await discoverCaseDocuments({caseIdsByArea:{'canyon-county':[h.appId]},feeds:{'canyon-county':feed},onCaseChecked,run});
+ expect(onCaseChecked).toHaveBeenCalledWith('canyon-county',h.appId);onCaseChecked.mockClear();
+ await discoverCaseDocuments({caseIdsByArea:{'canyon-county':[h.appId]},feeds:{'canyon-county':{...feed,dataUnavailable:true}},onCaseChecked,run});
+ await discoverCaseDocuments({caseIdsByArea:{'canyon-county':[h.appId]},feeds:{'canyon-county':{...feed,lastSuccessAt:'2026-11-20T12:00:00Z'}},onCaseChecked,run});
+ expect(onCaseChecked).not.toHaveBeenCalled();
 });

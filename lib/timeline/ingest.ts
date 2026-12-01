@@ -16,7 +16,7 @@ export async function downloadDocument(url: string, areaId = "nampa",options:{ma
   const maxBytes=options.maxBytes??45000000;
   if (!officialDocumentUrl(url, areaId)) throw new Error("Document is outside the official source allowlist");
   const energov = parseEnerGovDocumentReference(url);
-  if (energov) {try{const bytes=await downloadEnerGovReference(energov);recordHost(areaId,url,"worked");return bytes;}catch(error){recordHost(areaId,url,isBlockedSource(error)?"blocked":"unavailable");throw error;}}
+  if (energov) {try{const bytes=await downloadEnerGovReference(energov,{timeoutMs:options.timeoutMs});recordHost(areaId,url,"worked");return bytes;}catch(error){recordHost(areaId,url,isBlockedSource(error)?"blocked":"unavailable");throw error;}}
   const response = await sourceRequest(url,areaId,"application/pdf",options.timeoutMs??15000);
   if (Number(response.headers.get("content-length")) > maxBytes) throw new Error("Document exceeds configured download limit");
   const reader=response.body?.getReader();if(!reader)throw new Error("Empty document response");

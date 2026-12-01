@@ -12,3 +12,13 @@ export async function readSourceFetch(areaId:string):Promise<FetchHealth|undefin
  const db=await jurisdictionDb();const exists=await db.query("SELECT to_regclass('law_source_fetch_health') AS name");if(!exists.rows[0]?.name)return;
  return (await db.query("SELECT data FROM law_source_fetch_health WHERE area_id=$1",[areaId])).rows[0]?.data;
 }
+
+/** Fill only missing/older success history; do not rewrite attempts, failures or case counts. */
+export async function backfillSourceSuccesses(sweeps:import("./timeline/schedule").ScheduleState["sweeps"]){
+ if(!databaseUrl()||!productionWritesAllowed())return;
+ const db=await jurisdictionDb();
+ await db.query("CREATE TABLE IF NOT EXISTS law_source_fetch_health(area_id text PRIMARY KEY,data jsonb NOT NULL)");
+ for(const [area,sweep] of Object.entries(sweeps??{}))if(sweep.lastSuccessAt&&Number.isFinite(Date.parse(sweep.lastSuccessAt))){
+  await db.query(`INSERT INTO law_source_fetch_health VALUES($1,$2::jsonb) ON CONFLICT(area_id) DO UPDATE SET data=law_source_fetch_health.data||jsonb_build_object('lastSuccessAt',$3::text) WHERE coalesce(law_source_fetch_health.data->>'lastSuccessAt','')<$3`,[area,JSON.stringify({lastAttemptAt:sweep.lastAttemptAt,lastSuccessAt:sweep.lastSuccessAt,failed:!!sweep.warning,...sweep.lastFailureAt?{lastFailureAt:sweep.lastFailureAt,lastError:sweep.lastError}:{}}),sweep.lastSuccessAt]);
+ }
+}

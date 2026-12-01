@@ -16,7 +16,7 @@ import {sourceImageDate} from "./maps/visuals";
 const fact={type:"object",additionalProperties:false,required:["value","page","quote","confidence"],properties:{value:{type:["string","null"]},page:{type:["integer","null"]},quote:{type:["string","null"]},confidence:{type:"number"}}};
 const labels={traffic:"Traffic and roads",schools:"Schools",density:"Density and surroundings",height:"Building height",parks:"Parks and open space",timing:"Construction timing"};
 const schema={type:"object",additionalProperties:false,required:["headline","explanation",...Object.keys(labels)],properties:Object.fromEntries(["headline","explanation",...Object.keys(labels)].map(k=>[k,fact]))};
-export async function enrichProjectContent({budgetMs=240000,areaId,caseId}:{budgetMs?:number;areaId?:string;caseId?:string}={}){
+export async function enrichProjectContent({budgetMs=240000,areaId,caseId,retryDeferred=false}:{budgetMs?:number;areaId?:string;caseId?:string;retryDeferred?:boolean}={}){
  const deadline=Date.now()+budgetMs,store=getEvidenceStore(),report:{area:string;active:number;checked:number;generated:number;cached:number;fallback:number;deferred:number}[]=[],errors:string[]=[];
  for(const config of Object.values(JURISDICTIONS).filter(c=>c.area?.status==="live"&&(!areaId||c.id===areaId))){
   const lease=await acquireLease(store,"resident-content:"+config.id,300000);if(!lease)continue;
@@ -34,11 +34,11 @@ export async function enrichProjectContent({budgetMs=240000,areaId,caseId}:{budg
    }
    docs.sort((a,b)=>Number(a.kind!=="staff-report")-Number(b.kind!=="staff-report")||Number(b.id.startsWith("feed:"))-Number(a.id.startsWith("feed:")));
    const fingerprint=projectContentFingerprint(h,docs,publicFields(state,[h.appId],config.id).map(f=>[f.key,f.value,f.status,f.documentHash]));
-   if(old[h.appId]?.fingerprint===fingerprint&&(old[h.appId].status!=="deferred"||Date.parse(old[h.appId].retryAt??"")>Date.now())&&!docs.some(d=>d.contentNextPage!=null&&d.contentNextPage<=(d.contentTotalPages??0))){counts.cached++;if(old[h.appId].status==="deferred")counts.deferred++;continue;}
+   if(!(retryDeferred&&old[h.appId]?.status==="deferred")&&old[h.appId]?.fingerprint===fingerprint&&(old[h.appId].status!=="deferred"||Date.parse(old[h.appId].retryAt??"")>Date.now())&&!docs.some(d=>d.contentNextPage!=null&&d.contentNextPage<=(d.contentTotalPages??0))){counts.cached++;if(old[h.appId].status==="deferred")counts.deferred++;continue;}
    counts.checked++;const copy=popupApplicationCopy(publicFields(state,[h.appId],config.id));
    const value:ProjectContent={fingerprint,headline:copy.headline??cleanResidentTitle(h.displayTitle??h.appScope??h.appTypeLabel,h.appTypeLabel),explanation:copy.explanation,aiGenerated:Boolean(copy.explanation),status:copy.explanation?"ready":"fallback",checkedAt:new Date().toISOString(),impacts:[]};
    let doc=docs[0];
-   if(doc&&(doc.kind==="staff-report"||!copy.explanation)){
+   if(doc&&(retryDeferred||doc.kind==="staff-report"||!copy.explanation)){
     let pages=doc.id.startsWith("feed:")?doc.pages:store.pages?await store.pages(doc.id):doc.pages;
     if((!pages?.length||doc.contentNextPage!=null&&doc.contentNextPage<=(doc.contentTotalPages??0))&&doc.kind==="staff-report"&&Date.now()<deadline-60000)try{
       const bytes=await downloadDocument(doc.url,config.id,{timeoutMs:25000,maxBytes:128000000}),hash=digest(bytes);

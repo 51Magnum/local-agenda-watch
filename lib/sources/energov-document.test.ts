@@ -37,3 +37,12 @@ it("bounds the entire ranged download instead of granting every chunk a fresh bu
  const fetcher=vi.fn().mockResolvedValueOnce(Response.json({Success:true,Result:{FileName:"Site plan.pdf",FileSize:2000000,FileToken:"test-token"}})).mockImplementationOnce(async()=>{now=90001;return new Response(new Uint8Array(1000000),{status:206,headers:{"Content-Range":"bytes 0-999999/2000000"}});});vi.stubGlobal("fetch",fetcher);
  try{await expect(createEnerGovClient({baseUrl:"https://example.test",tenantId:1,tenantName:"Test"}).downloadPublicAttachment!(attachment,{timeoutMs:90000})).rejects.toThrow("download budget reached");expect(fetcher).toHaveBeenCalledTimes(2);}finally{clock.mockRestore();}
 });
+
+it('retries only a failed public range and never retries authorization failures',async()=>{
+ const client=()=>createEnerGovClient({baseUrl:'https://nampaid-energovpub.tylerhost.net',tenantId:1,tenantName:'NampaIDProd'});
+ const fetcher=vi.fn().mockResolvedValueOnce(metadata()).mockResolvedValueOnce(new Response('',{status:503})).mockResolvedValueOnce(new Response(pdf,{status:206,headers:{'Content-Range':'bytes 0-'+(pdf.length-1)+'/'+pdf.length}}));
+ vi.stubGlobal('fetch',fetcher);expect(await client().downloadAttachment!(attachment)).toEqual(pdf);
+ expect(fetcher.mock.calls[1][1].headers.range).toBe(fetcher.mock.calls[2][1].headers.range);
+ fetcher.mockReset().mockResolvedValueOnce(metadata()).mockResolvedValueOnce(new Response('',{status:403}));
+ await expect(client().downloadAttachment!(attachment)).rejects.toThrow('HTTP 403');expect(fetcher).toHaveBeenCalledTimes(2);
+});
