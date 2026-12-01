@@ -68,7 +68,7 @@ export async function discoverCaseDocuments(options:{caseIds?:string[];budgetMs?
   const all=[...(feed?.active??[]),...(feed?.upcomingOnly??[]),...(feed?.completed??[])];
   const unresolved=new Set(Object.values(state.documents).filter(d=>(d.areaId??"nampa")===area.id&&!d.caseIds.every(id=>publicFields(state,[id],area.id).some(f=>f.key==="councilDecision"&&f.status==="approved"&&["approved","denied","withdrawn"].includes(f.value)))).flatMap(d=>d.caseIds));
   const areaSelected=options.caseIdsByArea?.[area.id]??selected;
-  const eligible=prioritizeCases([...new Map(all.filter(h=>areaSelected?areaSelected.includes(h.appId):!h.decisionRecorded||unresolved.has(h.appId)||h.meetings.some(m=>m.date>=new Date().toISOString().slice(0,10))).map(h=>[h.appId,h])).values()],area.timezone);
+  const eligible=prioritizeCases([...new Map(all.filter(h=>areaSelected?areaSelected.includes(h.appId):options.priorityCaseIdsByArea?.[area.id]?.includes(h.appId)||!h.decisionRecorded||unresolved.has(h.appId)||h.meetings.some(m=>m.date>=new Date().toISOString().slice(0,10))).map(h=>[h.appId,h])).values()],area.timezone);
   const ids=[...new Set([...(options.priorityCaseIdsByArea?.[area.id]??[]),...eligible.map(h=>h.appId),...unresolved,...(areaSelected??[])].filter(id=>!areaSelected||areaSelected.includes(id)))];caseIds.push(...ids);areaCases.set(area.id,new Set(ids));
   if(options.run)(options.run.areas??={})[area.id]={cases:ids.length,visited:0,documents:0,extracted:0};
   if(area.timeline?.adapter==="energov-primegov"){

@@ -12,3 +12,9 @@ export function mergeSourceHealth(fallback:ReturnType<typeof sourceHealth>,saved
  const latest=saved&&(!fallback.lastAttemptAt||saved.lastAttemptAt>=fallback.lastAttemptAt)?saved:fallback;
  return {...latest,lastSuccessAt:latestSuccess(fallback.lastSuccessAt,saved?.lastSuccessAt)};
 }
+
+export function mergeCaseChecks(scheduled:Record<string,string>={},collected:{case_id:string;checked_at:string}[]=[]){
+ const checks={...scheduled};
+ for(const c of collected)if(Number.isFinite(Date.parse(c.checked_at))&&(!checks[c.case_id]||c.checked_at>checks[c.case_id]))checks[c.case_id]=c.checked_at;
+ return Object.entries(checks).sort((a,b)=>a[1].localeCompare(b[1]));
+}

@@ -36,7 +36,7 @@ async function collectWithProgress(areaId:string,options:CollectOptions,lease?:A
  const now=options.now??new Date(),days=options.days??90;if(!Number.isInteger(days)||days<1||days>90)throw Error("Backfill window must be between 1 and 90 days");
  const range={start:new Date(now.getTime()-days*86400000).toISOString().slice(0,10),end:new Date(now.getTime()+45*86400000).toISOString().slice(0,10)},deadline=Date.now()+(options.budgetMs??140000),http=options.http??sourceHttp(areaId,deadline),old=await readStaging(areaId);
  const snapshot:StagingSnapshot={areaId,launchStatus:d.launchStatus,checkedAt:now.toISOString(),range,applications:[],meetings:(old?.meetings??[]).filter(m=>m.date>=range.start&&m.date<=range.end),pendingMeetings:[],health:http.checks,skipped:[],complete:true,aiSamples:old?.aiSamples??[],visuals:old?.visuals,runtime:old?.runtime};
- try{snapshot.applications=await applicationAdapter(d,http,{geolocate:false}).listApplications();}catch(e){snapshot.complete=false;snapshot.applications=old?.applications??[];if(!(e instanceof SourceFailure))snapshot.skipped.push({url:String(d.applications.params.url),reason:String(e)});}
+ try{snapshot.applications=(await applicationAdapter(d,http,{geolocate:false}).listApplications()).map(a=>({...a,lastCheckedAt:new Date().toISOString()}));}catch(e){snapshot.complete=false;snapshot.applications=old?.applications??[];if(!(e instanceof SourceFailure))snapshot.skipped.push({url:String(d.applications.params.url),reason:String(e)});}
  if(snapshot.applications.some(a=>a.geolocationDeferred))snapshot.complete=false;
  const progress=agendaProgress(d,range,now,lease?.previous),resumed=progress===lease?.previous;
  const agendas=await collectAgendas(d,range,http,deadline,progress,lease?.save);

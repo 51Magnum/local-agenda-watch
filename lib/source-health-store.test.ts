@@ -3,9 +3,13 @@ import {PGlite} from "@electric-sql/pglite";
 const h=vi.hoisted(()=>({db:undefined as unknown as PGlite}));
 vi.mock("./jurisdictions/store",()=>({jurisdictionDb:async()=>h.db}));
 vi.mock("./runtime-environment",()=>({databaseUrl:()=>"fixture",productionWritesAllowed:()=>true}));
+import {readAdminHealth} from "./admin-health";
 import {recordSourceFetch,readSourceFetch,backfillSourceSuccesses} from "./source-health-store";
 it("retains success and failure history across recovery and ignores late older workers",async()=>{
  h.db=new PGlite();try{
+  await h.db.query("CREATE TABLE law_jurisdiction_snapshots(area_id text,data jsonb)");
+  await h.db.query("INSERT INTO law_jurisdiction_snapshots VALUES($1,$2::jsonb)",['caldwell',JSON.stringify({applications:[{recordId:'ANN-26-01',lastCheckedAt:'2026-12-01T12:00:00Z'},{recordId:'unvisited'}]})]);
+  expect((await readAdminHealth()).caseChecks).toEqual([{area_id:'caldwell',case_id:'ANN-26-01',checked_at:'2026-12-01T12:00:00Z'}]);
   await recordSourceFetch("meridian",false,"HTTP 403",228,"2026-12-01T12:00:00Z");
   await backfillSourceSuccesses({meridian:{lastAttemptAt:"2026-11-30T12:00:00Z",lastSuccessAt:"2026-10-26T12:30:00Z",warning:"HTTP 403",cases:228,documents:225}});
   expect(await readSourceFetch("meridian")).toMatchObject({lastAttemptAt:"2026-12-01T12:00:00Z",lastSuccessAt:"2026-10-26T12:30:00Z",failed:true,lastError:"HTTP 403",cases:228});
