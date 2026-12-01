@@ -1,9 +1,11 @@
+import {connection} from "next/server";
 import {readSourceFetch} from "@/lib/source-health-store";
 import {readSchedule} from "@/lib/timeline/schedule-store";
 import {readSourceFeed} from "@/lib/localities/source-cache";
 import {sourceHealth} from "@/lib/source-health";
 export default async function SourceFreshness({areaId}:{areaId:string}){
- const [schedule,feed]=await Promise.all([readSchedule().catch(()=>undefined),readSourceFeed(areaId,{omitPdfCache:true}).catch(()=>undefined)]);
+ await connection();
+ const [schedule,feed]=await Promise.all([readSchedule().catch(()=>undefined),readSourceFeed(areaId,{metadataOnly:true}).catch(()=>undefined)]);
  const saved=await readSourceFetch(areaId).catch(()=>undefined),fallback=sourceHealth(feed,schedule?.sweeps?.[areaId]);
  const health=saved&&(!fallback.lastAttemptAt||saved.lastAttemptAt>=fallback.lastAttemptAt)?saved:fallback;
  const date=(value:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/Boise",dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
