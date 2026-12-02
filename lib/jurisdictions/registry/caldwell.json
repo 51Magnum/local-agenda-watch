@@ -40,7 +40,21 @@
   "applications": {
     "adapter": "officialHtml",
     "params": {
-      "url": "https://www.cityofcaldwell.org/Departments/Community-Development/Planning-Zoning-Division/Public-Hearing-Cases-Updates"
+      "url": "https://www.cityofcaldwell.org/Departments/Community-Development/Planning-Zoning-Division/Public-Hearing-Cases-Updates",
+      "fields": {
+        "id": "caseNumber",
+        "name": "description",
+        "type": "caseType",
+        "description": "description",
+        "address": "location"
+      },
+      "publicFields": [
+        "caseNumber",
+        "caseType",
+        "description",
+        "location",
+        "documents"
+      ]
     }
   },
   "gis": {},
@@ -76,11 +90,12 @@
   },
   "enabled": true,
   "launchStatus": "admin_only",
-  "sourcesVerifiedAt": "2026-11-30",
+  "sourcesVerifiedAt": "2026-12-01",
   "notes": [
     "Public application table, P&Z docket and CivicClerk Council API verified 2026-11-30. Remains admin_only pending self-checks.",
     "P&Z docket is a compiled document: inspect native text for hearing identity; never submit the whole packet to AI.",
-    "Application PDFs and revisions remain official source documents; image discovery and provenance use the existing onboarding pipeline."
+    "Application PDFs and revisions remain official source documents; image discovery and provenance use the existing onboarding pipeline.",
+    "2026-12-01: fresh application-table ownership plus PDF HEAD availability, CivicClerk event-to-agenda identity, and published agenda PDF membership verified. Source self-check passes locally; remains admin_only pending committed review evidence and owner approval."
   ],
   "area": {
     "timeline": {
@@ -160,5 +175,8 @@
     "www.cityofcaldwell.org",
     "caldwellid.portal.civicclerk.com",
     "caldwellid.api.civicclerk.com"
-  ]
+  ],
+  "selfCheck": {
+    "documentPolicy": "verified-only"
+  }
 }

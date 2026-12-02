@@ -1,0 +1,8 @@
+{
+  "captured": "2026-12-01",
+  "event": "https://caldwellid.api.civicclerk.com/v1/Events/1015",
+  "agenda": "https://caldwellid.api.civicclerk.com/v1/Meetings/2037",
+  "publishedAgenda": "https://caldwellid.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6290,plainText=false)",
+  "pdfSha256": "a0f486a1a3a8c09eca00d2cf15c3e19f953d65a71917941eb368bbeb363f13f5",
+  "projection": "Only public event linkage, case identifiers, publication flags and physical page numbers are retained; other text and metadata omitted."
+}

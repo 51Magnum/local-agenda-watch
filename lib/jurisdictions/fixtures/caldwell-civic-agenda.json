@@ -1,0 +1,78 @@
+{
+  "id": 2037,
+  "agendaIsPublish": true,
+  "items": [
+    {
+      "id": 8336,
+      "agendaObjectItemName": "Public hearings",
+      "showOnPublishAgenda": false,
+      "isDeleted": false,
+      "childItems": [
+        {
+          "id": 8442,
+          "agendaObjectItemName": "Case No. ANN26-000010",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        },
+        {
+          "id": 8443,
+          "agendaObjectItemName": "Case No. ANN26-000003",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        },
+        {
+          "id": 8445,
+          "agendaObjectItemName": "Case No. ZON26-000003",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        }
+      ]
+    },
+    {
+      "id": 8338,
+      "agendaObjectItemName": "Public hearings",
+      "showOnPublishAgenda": false,
+      "isDeleted": false,
+      "childItems": [
+        {
+          "id": 8451,
+          "agendaObjectItemName": "Case No. VAC26-000002",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        },
+        {
+          "id": 8452,
+          "agendaObjectItemName": "Case No. VAC26-000002",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        },
+        {
+          "id": 8453,
+          "agendaObjectItemName": "Case No. ANN25-000015, SPP25-000017, SUP25-000019",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        },
+        {
+          "id": 8454,
+          "agendaObjectItemName": "Case No. SPP26-000010",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        },
+        {
+          "id": 8455,
+          "agendaObjectItemName": "Case No. SPP26-000005",
+          "showOnPublishAgenda": false,
+          "isDeleted": false,
+          "childItems": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {caldwellLinkReader} from "./adapters/caldwell-evidence";
 import {contentHash} from "./snapshot-hash";
 import {createHash} from "node:crypto";
 import {getDocumentProxy} from "unpdf";
@@ -17,8 +18,10 @@ export async function pdfIdentity(bytes:Uint8Array,deadline:number){
  }return pages.join("\n");}finally{await pdf.loadingTask.destroy();}
 }
 export function linkReader(d:JurisdictionDefinition,snapshot:StagingSnapshot,http:SourceHttp,deadline:number){
+ const caldwell=d.id==="caldwell"?caldwellLinkReader(d,snapshot,http,deadline):undefined;
  return async(url:string):Promise<LinkEvidence>=>{
   if(Date.now()>deadline)throw Error("Source verification deferred to next refresh");
+  const local=await caldwell?.(url);if(local)return local;
   if(d.recordLinks?.availabilityMethod==="HEAD"&&snapshot.applications.some(a=>!a.agendaOnly&&a.recordUrl===url)){
    const head=await http.request(url,{method:"HEAD"},undefined,true);
    return {status:head.health.status===304?200:head.health.status??0,text:"",redirectUrl:head.verifiedRedirect,evidenceHash:createHash("sha256").update(JSON.stringify([url,head.verifiedRedirect??head.health.url])).digest("hex")};
