@@ -61,7 +61,7 @@ export async function selfCheck(d:JurisdictionDefinition,snapshot:StagingSnapsho
   if(d.selfCheck?.documentPolicy==="verified-only")for(const url of new Set(attachments.map(a=>a.url))){
    if(!optionalDocument(url))continue;
    const proof=await evidence(url),ids=[a.projectNumber??a.recordId,...ownItems.filter(({i})=>i.attachments.some(f=>f.url===url)).flatMap(({i})=>i.caseNumbers.map(id=>projectNumber(d,id)??id))];
-   if(proof.status!==200||proof.readable===false||!ids.some(id=>proof.text.includes(id))&&!filenameIdentifies(d,url,ids))withheldDocuments.push({url,reason:proof.status===0?"Source verification is unfinished; document link withheld until verified.":proof.readable===false?"Document could not be read; its link is withheld pending verification.":proof.status!==200?"Official document is unavailable or access-blocked; its link is withheld.":"Document case identity is not established; its link is withheld.",pending:proof.status===0});
+   if(proof.status!==200||proof.readable===false||!ids.some(id=>proof.text.includes(id))&&!filenameIdentifies(d,url,ids))withheldDocuments.push({url,reason:proof.status===0||proof.identityComplete===false?"Source verification is unfinished; document link withheld until verified.":proof.readable===false?"Document could not be read; its link is withheld pending verification.":proof.status!==200?"Official document is unavailable or access-blocked; its link is withheld.":"Document case identity is not established; its link is withheld.",pending:proof.status===0||proof.identityComplete===false});
    else verifiedDocuments.push({url,documentHash:proof.documentHash,evidenceHash:proof.evidenceHash});
   }
   const publishedAttachments=attachments.filter(a=>!withheldDocuments.some(d=>d.url===a.url));

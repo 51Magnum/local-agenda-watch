@@ -68,3 +68,9 @@ it('rejects HTML headers on an owned PDF instead of treating a successful HEAD a
  const http=client(undefined,{request:vi.fn(async()=>({bytes:new Uint8Array(),headers:{'content-type':'text/html'},health:{status:200}}))});
  expect(await caldwellLinkReader(d,snapshot(),http,Date.now()+10000)(file)).toMatchObject({text:'',readable:false});
 });
+
+it('keeps optional document identity work pending when its native read is incomplete',async()=>{
+ const s=snapshot(),reportUrl=file.replace('proposal.pdf','staff-report.pdf');s.meetings[0].items=[{itemId:'item',caseNumbers:['ANN25-000015'],body:'City Council',meetingDateTime:'2026-11-16',meetingPageUrl:portal,title:'Case No. ANN25-000015',attachments:[{title:'Staff report',kind:'staff_report',url:reportUrl}]}];
+ const report=await selfCheck(d,s,{links:async(url:string)=>url===reportUrl?{status:200,text:'OTHER',identityComplete:false}:{status:200,text:'ANN25-000015'}});
+ expect(report.documentsPending).toBe(1);expect(report.records[0].withheldDocuments).toEqual([expect.objectContaining({url:reportUrl,pending:true})]);
+});
