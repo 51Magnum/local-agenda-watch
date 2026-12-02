@@ -21,7 +21,7 @@ export type Proposal={title?:string;hideDocuments?:boolean;reason:string;aiGener
 export type ExceptionDecision={areaId:string;recordId:string;sourceHash:string;action:"approve"|"fix"|"hide";reviewer:string;proposal?:Proposal};
 export type RecordChecks={verifiedDocuments?:{url:string;documentHash?:string;evidenceHash?:string}[];withheldDocuments?:{url:string;reason:string;pending?:boolean}[];recordId:string;sourceHash:string;checks:Check[];publish:boolean;title:string;proposal?:Proposal;reviewer?:string;hidden?:boolean};
 export type SelfCheckReport={documentsPending?:number;verificationPending?:number;areaId:string;createdAt:string;snapshotHash:string;passRate:number;records:RecordChecks[];counts:Record<string,{pass:number;fail:number;uncertain:number}>;coverage:Check[];agendaItems:{accounted:number;total:number};unmatched:{caseIds:string[];sourceUrl:string;reason:string}[];exclusions:Record<string,number>;queue:{recordId:string;sourceHash:string;check:Check;proposal?:Proposal}[];aiCostUsd:number;goLive:boolean;decision:string};
-export const sourceHash=(a:Application)=>contentHash([a.recordId,a.relatedCaseNumbers,a.type,a.description,a.sourceFields,a.recordUrl,a.geometry]);
+export const sourceHash=(a:Application)=>contentHash([a.recordId,a.relatedCaseNumbers,a.type,a.description,a.sourceFields,a.recordUrl,a.geometry,...a.applicationHistory?[a.applicationHistory,a.descriptionConflict]:[]]);
 const words=(text:string):string[]=>text.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 export function titleFromSource(title:string,a:Application,order?:string[]){
  const source=new Set(words(a.type+" "+a.description));
@@ -95,7 +95,7 @@ export async function selfCheck(d:JurisdictionDefinition,snapshot:StagingSnapsho
     if(data.status===200&&restrictedRecordData(d,verify,data.text,sourceRecordId(d,a)))continue;
    }
    if(proof.status!==200){rejectLink(proof.status===0?"uncertain":"fail",proof.reason??"Case link has not returned HTTP 200.",url,proof.status===0);continue;}
-   if(url===verify){if(!restrictedRecordData(d,url,proof.text,sourceRecordId(d,a)))rejectLink("fail",recordDataIssue(proof.text,sourceRecordId(d,a)),url);continue;}
+   if(url===verify){if(!restrictedRecordData(d,url,proof.text,sourceRecordId(d,a)))rejectLink("fail",recordDataIssue(proof.text,sourceRecordId(d,a),d),url);continue;}
    if(url===primary&&verify){
     if(url!==applicationRecordUrl(d,sourceRecordId(d,a),a.projectNumber))rejectLink("fail","JavaScript application URL does not match its configured full-record template.",url);
     continue;
@@ -113,7 +113,7 @@ export async function selfCheck(d:JurisdictionDefinition,snapshot:StagingSnapsho
   const primaryProject=projectNumber(d,a.recordId);
   const identityValid=d.applications.params.projectKey?(primaryProject?[a.recordId,...a.relatedCaseNumbers].every(id=>projectNumber(d,id)===(a.projectNumber??primaryProject)):legacyVerified):!a.projectNumber||[a.recordId,...a.relatedCaseNumbers].every(id=>projectNumber(d,id)===a.projectNumber);
   const identityConflict=!!a.projectNumber&&[a.recordId,...a.relatedCaseNumbers].some(id=>projectNumber(d,id)&&projectNumber(d,id)!==a.projectNumber);
-  add("case-identity",identityValid?"pass":identityConflict?"fail":"uncertain",identityValid?"Source record and case IDs identify this project.":identityConflict?"A case number belongs to another project.":"Legacy identity is not verified by a single exact APPFILE source row; review related case numbers.");
+  add("case-identity",a.descriptionConflict?"uncertain":identityValid?"pass":identityConflict?"fail":"uncertain",a.descriptionConflict??(identityValid?"Source record and case IDs identify this project.":identityConflict?"A case number belongs to another project.":"Legacy identity is not verified by a single exact APPFILE source row; review related case numbers."));
   add("privacy",decision?.action==="approve"&&privacyStatus==="uncertain"?"pass":privacyStatus,decision?.action==="approve"&&privacyStatus==="uncertain"?"Document privacy checked by the authenticated reviewer.":privacyReason,privacySource);
   const ai=(snapshot.aiSamples??[]).filter(s=>s.caseId===a.recordId);
   add("ai-labeled",ai.every(s=>!!s.sourceUrl&&Array.isArray(s.fields)&&(s.fields as {status?:string}[]).every(f=>["auto_published","approved","rejected"].includes(f.status??"")))?"pass":"uncertain",ai.length?"AI fields require citations and a recorded evidence status; resident components label AI summaries.":"No AI-generated text in this record.");
