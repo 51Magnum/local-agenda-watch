@@ -125,7 +125,8 @@
         "CPA",
         "TE"
       ],
-      "applicantField": "APPLICANT"
+      "applicantField": "APPLICANT",
+      "currentDescription": "latest-nonempty-APPChgDate"
     },
     "recordUrlTemplate": "https://gisprod.adacounty.id.gov/apps/application_tracker/?find={recordId}"
   },
@@ -248,7 +249,7 @@
   "cachedCoverageBoundaryFile": "../areas/boundaries/ada-county-jurisdiction.json",
   "recordLinks": {
     "kind": "jsApp",
-    "verifyUrlTemplate": "https://gisprodapi.adacounty.id.gov/arcgis/rest/services/DevelopmentServices/Planning_and_Building/MapServer/14/query?where=APPFILE%3D%27{recordId}%27&outFields=APPFILE,APPFileNum,PRJProjectNum,APTDescription,AppApplicDesc,STATUS&returnGeometry=false&f=json&returnDistinctValues=true",
+    "verifyUrlTemplate": "https://gisprodapi.adacounty.id.gov/arcgis/rest/services/DevelopmentServices/Planning_and_Building/MapServer/14/query?where=APPFILE%3D%27{recordId}%27&outFields=APPFILE,APPFileNum,PRJProjectNum,APTDescription,AppApplicDesc,STATUS,OBJECTID,APPChgDate,APPCrtDate&returnGeometry=false&f=json&returnDistinctValues=true",
     "idField": "APPFILE",
     "dataFields": [
       "APPFILE",
@@ -256,7 +257,10 @@
       "PRJProjectNum",
       "APTDescription",
       "AppApplicDesc",
-      "STATUS"
+      "STATUS",
+      "OBJECTID",
+      "APPChgDate",
+      "APPCrtDate"
     ],
     "dataLabel": "County records (data)"
   }
