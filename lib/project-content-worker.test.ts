@@ -7,6 +7,7 @@ vi.mock('./maps/decision-backfill',()=>({backfillDecisionDates:vi.fn()}));
 vi.mock('./maps/popup-model',()=>({popupApplicationCopy:()=>({explanation:'Previously verified prose'})}));
 vi.mock('./project-content-store',()=>({readProjectContent:async()=>({CASE:h.old}),saveProjectContent:h.save,cacheContentPages:vi.fn()}));
 vi.mock('./timeline/extract',()=>({structuredResponse:h.ai,normalizeQuote:(s:string)=>s,extractNativePdfChunk:vi.fn(),ocrMissingPages:vi.fn()}));
+vi.mock('./project-content-diagnostics-store',()=>({saveContentDiagnostic:vi.fn()}));
 import {enrichProjectContent} from './project-content-worker';
 beforeEach(()=>{vi.stubEnv('OPENAI_API_KEY','test');h.old={status:'deferred',fingerprint:'same',retryAt:'2099-01-01T00:00:00Z'};vi.clearAllMocks();h.docs={};const fact=(value:string)=>({value,page:1,quote:'The applicant proposes 151 homes.',confidence:1});h.ai.mockResolvedValue({headline:fact('151 proposed homes'),explanation:fact('The applicant proposes 151 homes.')});});
 afterEach(()=>vi.unstubAllEnvs());
