@@ -16,7 +16,7 @@ import {individualApplicant} from "./application-scope";
 import {projectHearingState} from "./hearing-state";
 export type CheckName="title-from-source"|"description-verbatim"|"link-resolves-to-case"|"location-in-boundary"|"case-identity"|"privacy"|"ai-labeled"|"stage-and-date";
 export type Check={check:string;status:"pass"|"fail"|"uncertain";reason:string;sourceUrl:string;retry?:boolean};
-export type LinkEvidence={redirectUrl?:string;status:number;text:string;privacyReviewed?:boolean;reason?:string;documentHash?:string;evidenceHash?:string;readable?:boolean};
+export type LinkEvidence={identityComplete?:boolean;redirectUrl?:string;status:number;text:string;privacyReviewed?:boolean;reason?:string;documentHash?:string;evidenceHash?:string;readable?:boolean};
 export type Proposal={title?:string;hideDocuments?:boolean;reason:string;aiGenerated:true;sourceUrls:string[]};
 export type ExceptionDecision={areaId:string;recordId:string;sourceHash:string;action:"approve"|"fix"|"hide";reviewer:string;proposal?:Proposal};
 export type RecordChecks={verifiedDocuments?:{url:string;documentHash?:string;evidenceHash?:string}[];withheldDocuments?:{url:string;reason:string;pending?:boolean}[];recordId:string;sourceHash:string;checks:Check[];publish:boolean;title:string;proposal?:Proposal;reviewer?:string;hidden?:boolean};
@@ -104,7 +104,7 @@ export async function selfCheck(d:JurisdictionDefinition,snapshot:StagingSnapsho
    if(proof.readable===false){rejectLink("uncertain",proof.reason??"Could not read this document; retry on the next refresh. No owner action required.",url,true);continue;}
    const shared=ownItems.filter(({m,i})=>i.itemUrl===url||m.meetingPageUrl===url||i.attachments.some(f=>f.url===url)).flatMap(({i})=>i.caseNumbers.map(id=>projectNumber(d,id)??id));
    const identities=[...new Set([a.projectNumber??a.recordId,...shared])];
-   if(!identities.some(id=>proof.text.includes(id))&&!filenameIdentifies(d,url,identities)&&!(a.residentialPrivacy&&url===d.participation.hearingsUrl))rejectLink("fail","Read source does not identify this project or either project on its shared agenda item.",url);
+   if(!identities.some(id=>proof.text.includes(id))&&!filenameIdentifies(d,url,identities)&&!(a.residentialPrivacy&&url===d.participation.hearingsUrl))rejectLink(proof.identityComplete===false?"uncertain":"fail",proof.identityComplete===false?proof.reason??"Identity read is incomplete; retry remaining source verification.":"Read source does not identify this project or either project on its shared agenda item.",url,proof.identityComplete===false);
   }
   add("link-resolves-to-case",linkStatus,linkReason,linkSource);if(linkRetry)checks.at(-1)!.retry=true;
   const coverage=collectionCoverage(d,snapshot);

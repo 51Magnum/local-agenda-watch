@@ -1,0 +1,20 @@
+{
+  "id": 1015,
+  "agendaId": 2037,
+  "eventDate": "2026-11-02T18:00:00Z",
+  "categoryName": "City Council",
+  "isPublished": "Published",
+  "isDeleted": false,
+  "publishedFiles": [
+    {
+      "fileId": 6290,
+      "name": "Agenda",
+      "type": "Agenda"
+    },
+    {
+      "fileId": 6291,
+      "name": "Agenda Packet",
+      "type": "Agenda Packet"
+    }
+  ]
+}
