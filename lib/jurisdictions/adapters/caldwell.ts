@@ -22,7 +22,7 @@ export function officialHtmlApplications(config:JurisdictionDefinition,http:Sour
 }
 export type CivicFile={fileId:number;name:string;type:string};
 export type CivicEvent={id:number;agendaId:number;eventName:string;eventDate:string;categoryName:string;publishedFiles?:CivicFile[]};
-export type CivicItem={id:number;agendaObjectItemName:string;agendaObjectItemDescription?:string;agendaObjectItemHtmlContent?:string;isDeleted?:boolean;childItems?:CivicItem[]};
+export type CivicItem={id:number;agendaObjectItemName:string;agendaObjectItemDescription?:string;agendaObjectItemHtmlContent?:string;showOnPublishAgenda?:boolean;isDeleted?:boolean;childItems?:CivicItem[]};
 export const civicFile=(base:string,f:CivicFile):Attachment=>({title:f.name||f.type,url:base+"/Meetings/GetMeetingFileStream(fileId="+f.fileId+",plainText=false)",kind:/packet/i.test(f.type)?"packet":attachmentKind(f.type)});
 export function parseCivicClerkEvents(events:CivicEvent[],config:JurisdictionDefinition,source:AgendaSource):Meeting[]{
  const base=String(source.params.baseUrl),portal=String(source.params.portalUrl);
@@ -70,8 +70,8 @@ export function openCitiesDocketAdapter(config:JurisdictionDefinition,source:Age
 
 /** Preserve native PDF line boundaries so footer contacts never become hearing descriptions. */
 export async function readCaldwellPdf(bytes:Uint8Array,deadline:number,maxPages=8){
- const pdf=await getDocumentProxy(bytes.slice()),pages:{page:number;text:string}[]=[];
- try{for(let n=1;n<=Math.min(maxPages,pdf.numPages)&&Date.now()<deadline;n++){
+ const pdf=await getDocumentProxy(bytes.slice()),pages:{page:number;text:string}[]=[],memoryMb=Number(process.env.AWS_LAMBDA_FUNCTION_MEMORY_SIZE??(process.env.VERCEL?2048:1000))*.7;
+ try{for(let n=1;n<=Math.min(maxPages,pdf.numPages)&&Date.now()<deadline&&process.memoryUsage().rss<memoryMb*1024*1024;n++){
   const p=await pdf.getPage(n),text=await p.getTextContent();pages.push({page:n,text:text.items.map(i=>"str" in i?i.str+(i.hasEOL?"\n":" "):"").join("")});p.cleanup();await pdf.cleanup();
  }return {pages,complete:pages.length===pdf.numPages};}finally{await pdf.loadingTask.destroy();}
 }

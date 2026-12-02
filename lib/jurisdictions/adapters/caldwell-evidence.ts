@@ -11,7 +11,7 @@ const cleanUrl=(url:string)=>{const u=new URL(url);u.hash="";return u.href;};
 function itemIds(d:JurisdictionDefinition,items:CivicItem[],markedOnly=false):string[]{
  return [...new Set(items.flatMap(item=>{
   if(item.isDeleted)return [];
-  const visible=!markedOnly||(item as CivicItem&{showOnPublishAgenda?:boolean}).showOnPublishAgenda===true;
+  const visible=!markedOnly||item.showOnPublishAgenda===true;
   const title=load(item.agendaObjectItemName)("body").text();
   return [...visible?caldwellCaseNumbers(d,title):[],...itemIds(d,item.childItems??[],markedOnly)];
  }))];
