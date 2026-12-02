@@ -1,3 +1,4 @@
+import {saveContentDiagnostic} from "./project-content-diagnostics-store";
 import {checkContentFact} from "./project-content-validation";
 import {projectContentFingerprint} from "./project-content-fingerprint";
 import {caseReportPages} from "./timeline/report-pages";
@@ -61,6 +62,7 @@ export async function enrichProjectContent({budgetMs=240000,areaId,caseId,retryD
      const checks=Object.fromEntries(Object.keys(response).map(key=>[key,checkContentFact(response[key],pages!,key==="headline"?16:key==="explanation"?60:undefined)]));
      const valid=(key:string)=>response[key]?.value&&!checks[key]?.length?response[key]:undefined;
      const headline=valid("headline"),explanation=valid("explanation");
+     if(!explanation||Object.keys(response).some(key=>response[key]?.value&&checks[key]?.length))await saveContentDiagnostic({areaId:config.id,caseId:h.appId,document:{id:doc.id,url:doc.url,hash:doc.hash},pages,response,checks,model:process.env.OPENAI_EXTRACTION_MODEL??"gpt-4.1-mini"});
      if(explanation){
       // Keep the existing official title if the AI headline fails its independent checks.
       if(headline)value.headline=cleanResidentProse(headline.value!);value.explanation=cleanResidentProse(explanation.value!);value.aiGenerated=true;value.source={url:doc.url,page:explanation.page!};value.status="ready";counts.generated++;
