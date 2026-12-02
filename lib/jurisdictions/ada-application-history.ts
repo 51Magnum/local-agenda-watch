@@ -1,6 +1,6 @@
 /** Ada's joined meeting rows can repeat an application or retain earlier extensions. */
 export type AdaRow=Record<string,unknown>;
-export type ApplicationStage={sourceId:string;recordId:string;description:string;changedAt?:string;createdAt?:string;sourceUrl:string};
+export type ApplicationStage={sourceId:string;recordId:string;description:string;changedAt?:string;createdAt?:string;receivedAt?:string;sourceUrl:string};
 export const adaDate=(value:unknown)=>{if(value==null||value==='')return;const parsed=new Date(typeof value==='number'||/^\d+$/.test(String(value))?Number(value):String(value));return Number.isNaN(parsed.getTime())?undefined:parsed.toISOString();};
 const currentFields=['APPFILE','AppApplicDesc','APTDescription','STATUS','APPFileNum','PRJProjectNum','PARCEL'];
 export function resolveAdaApplication(rows:AdaRow[]){

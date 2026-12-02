@@ -11,7 +11,7 @@ it('keeps each live-captured application stage and selects the latest edit, not 
  fixture.forEach((group,n)=>{
   const result=resolveAdaApplication([...group.rows].reverse());expect(result.selected?.OBJECTID).toBe(winners[n]);expect(result.stages.length).toBe([3,2,3][n]);expect(result.conflict).toBeUndefined();
   const features=group.rows.map(properties=>({type:'Feature' as const,geometry:null,properties}));
-  const apps=applicationsFromFeatures(d,features);expect(apps).toHaveLength(1);expect(apps[0].description).toBe(result.selected?.AppApplicDesc);expect(apps[0].applicationHistory).toHaveLength([3,2,3][n]);
+  const apps=applicationsFromFeatures(d,features);expect(apps).toHaveLength(1);expect(apps[0].description).toBe(result.selected?.AppApplicDesc);expect(apps[0].applicationHistory).toHaveLength([3,2,3][n]);expect(apps[0].received).toBe(new Date(group.rows[0].APPRcvdDate).toISOString().slice(0,10));expect(apps[0].applicationHistory?.[0].receivedAt).toBeDefined();
   expect(groupApplications(d,apps)[0].applicationHistory).toEqual(apps[0].applicationHistory);
   expect(restrictedRecordData(d,verificationUrl(d,group.id)!,JSON.stringify({features:group.rows.map(r=>({attributes:Object.fromEntries(d.recordLinks!.dataFields.map(k=>[k,(r as Record<string,unknown>)[k]]))}))}),group.id)).toBe(true);
  });
