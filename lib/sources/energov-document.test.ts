@@ -46,3 +46,9 @@ it('retries only a failed public range and never retries authorization failures'
  fetcher.mockReset().mockResolvedValueOnce(metadata()).mockResolvedValueOnce(new Response('',{status:403}));
  await expect(client().downloadAttachment!(attachment)).rejects.toThrow('HTTP 403');expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it('retries a timed-out chunk only while the original total download budget has time remaining',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(metadata()).mockRejectedValueOnce(new DOMException('Timed out','TimeoutError')).mockResolvedValueOnce(new Response(pdf,{status:206,headers:{'Content-Range':'bytes 0-'+(pdf.length-1)+'/'+pdf.length}}));vi.stubGlobal('fetch',fetcher);
+ const client=createEnerGovClient({baseUrl:'https://nampaid-energovpub.tylerhost.net',tenantId:1,tenantName:'NampaIDProd'});
+ expect(await client.downloadAttachment!(attachment,{timeoutMs:5000})).toEqual(pdf);expect(fetcher.mock.calls[1][1].headers.range).toBe(fetcher.mock.calls[2][1].headers.range);
+});
