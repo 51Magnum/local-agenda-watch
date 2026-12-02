@@ -30,7 +30,7 @@ export function failureDiagnostic(input:FailureInput){
    if(spans[0].start>0)spans.unshift({start:0,end:Math.min(500,spans[0].start)});
    return spans.map(span=>({page:p.page,...span,offsetUnit:"UTF-16" as const,text:redact(p.text.slice(span.start,span.end))}));
   });
-  return {key,reasons:checks,page:fact?.page??null,confidence:fact?.confidence??null,value:fact?.value?redact(fact.value.slice(0,5000)):null,quote:quote?redact(quote.slice(0,5000)):null,
+  return {key,sourceId:fact?.sourceId&&/^S\d+$/.test(fact.sourceId)?fact.sourceId:null,reasons:checks,page:fact?.page??null,confidence:fact?.confidence??null,value:fact?.value?redact(fact.value.slice(0,5000)):null,quote:quote?redact(quote.slice(0,5000)):null,
    wordCount:fact?.value?.trim().split(/\s+/).length??0,disallowedCopy:[...fact?.value?.matchAll(/parcel|township|\b[A-Z]{2,5}-\d{4}/gi)??[]].map(m=>/^parcel$/i.test(m[0])?"parcel":/^township$/i.test(m[0])?"township":"case-id"),
    match:{exact:!!quote&&!!page?.text.includes(quote),normalized:!!normalized&&!!page&&normalizeQuote(page.text).includes(normalized),punctuation:!!normalized&&!!page&&punctuation(page.text).includes(punctuation(quote)),lineHyphenation:!!normalized&&!!page&&(normalizeQuote(dehyphenate(page.text)).includes(normalizeQuote(dehyphenate(quote)))||normalizeQuote(page.text.replace(/-\s*\r?\n\s*/g,"-")).includes(normalized)),otherPages:quote?input.pages.filter(p=>p.page!==fact?.page&&normalizeQuote(p.text).includes(normalized)).map(p=>p.page):[]},snippets};
  });

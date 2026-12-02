@@ -95,7 +95,7 @@ export async function selfCheck(d:JurisdictionDefinition,snapshot:StagingSnapsho
     if(data.status===200&&restrictedRecordData(d,verify,data.text,sourceRecordId(d,a)))continue;
    }
    if(proof.status!==200){rejectLink(proof.status===0?"uncertain":"fail",proof.reason??"Case link has not returned HTTP 200.",url,proof.status===0);continue;}
-   if(url===verify){if(!restrictedRecordData(d,url,proof.text,sourceRecordId(d,a)))rejectLink("fail",recordDataIssue(proof.text,sourceRecordId(d,a)),url);continue;}
+   if(url===verify){if(!restrictedRecordData(d,url,proof.text,sourceRecordId(d,a)))rejectLink("fail",recordDataIssue(proof.text,sourceRecordId(d,a),d),url);continue;}
    if(url===primary&&verify){
     if(url!==applicationRecordUrl(d,sourceRecordId(d,a),a.projectNumber))rejectLink("fail","JavaScript application URL does not match its configured full-record template.",url);
     continue;

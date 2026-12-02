@@ -1,0 +1,42 @@
+[
+  {
+    "name": "resting",
+    "document": {
+      "id": "057b75b04b2527448cbce6960577a66cf9805d4e9ef16b1117c045b739a13c4d",
+      "url": "https://nampa.primegov.com/api/compilemeetingattachmenthistory/historyattachment/?historyId=8a967d92-48b3-401b-aef4-122578096709",
+      "hash": "3dcfdc14e26ef8a2894b18137b1f8acb3fdf97e0f908bff763937a3a7b132177",
+      "urlHash": "057b75b04b2527448cbce6960577a66cf9805d4e9ef16b1117c045b739a13c4d",
+      "urlRedacted": false
+    },
+    "sources": [
+      {
+        "id": "S1",
+        "role": "summary",
+        "page": 1,
+        "start": 608,
+        "end": 715,
+        "text": "Original Concept:   151 single-family detached lots and 22 common area lots, on approximately 36.65 acres. "
+      }
+    ]
+  },
+  {
+    "name": "braeburn",
+    "document": {
+      "id": "21bb8a110e6d33db01e59daa56dbdc75769e9243c38eced4067f9160c9f693da",
+      "url": "https://nampa.primegov.com/api/compilemeetingattachmenthistory/historyattachment/?historyId=8a11b81c-43a3-4d68-9a61-d5dc0012ad9d",
+      "hash": "6d9b1f9eea9c9dd46ee64ec91956af01f60de1b6d5ea4e160a2e4a29ed255260",
+      "urlHash": "21bb8a110e6d33db01e59daa56dbdc75769e9243c38eced4067f9160c9f693da",
+      "urlRedacted": false
+    },
+    "sources": [
+      {
+        "id": "S1",
+        "role": "summary",
+        "page": 1,
+        "start": 595,
+        "end": 736,
+        "text": "Original Concept:   Development of 487 single-family detached unit lots (RS4=144 lots; RS6=177 lots; RS7=166 lots) and 34 common area lots.  "
+      }
+    ]
+  }
+]
