@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "hash": "a9cc5d60da2b04b3",
-  "url": "/flum/flum-a9cc5d60da2b04b3.pmtiles",
+  "hash": "6da9a5a85187b67d",
+  "url": "/flum/flum-6da9a5a85187b67d.pmtiles",
   "sourceLayer": "flum",
   "bounds": [
     -117.031575,
@@ -11,19 +11,19 @@
   ],
   "minZoom": 5,
   "maxZoom": 14,
-  "updatedAt": "2026-11-29T22:13:58.348Z",
+  "updatedAt": "2026-12-06T22:26:03.492Z",
   "sourceDates": {
-    "ada-county": "2026-11-29T22:13:58.348Z",
-    "boise": "2026-11-29T22:13:59.044Z",
-    "canyon-county": "2026-11-29T22:13:59.534Z",
-    "eagle": "2026-11-29T22:13:59.996Z",
-    "kuna": "2026-11-29T22:14:03.403Z",
-    "meridian": "2026-11-29T22:14:04.828Z",
-    "nampa": "2026-11-29T22:14:05.389Z"
+    "ada-county": "2026-12-06T22:26:03.492Z",
+    "boise": "2026-12-06T22:26:04.017Z",
+    "canyon-county": "2026-12-06T22:26:05.168Z",
+    "eagle": "2026-12-06T22:26:05.456Z",
+    "kuna": "2026-12-06T22:26:10.506Z",
+    "meridian": "2026-12-06T22:26:11.078Z",
+    "nampa": "2026-12-06T22:26:11.984Z"
   },
   "features": 12739,
   "tiles": 1820,
-  "maxTileBytes": 107540,
+  "maxTileBytes": 107537,
   "legend": [
     {
       "value": "Residential low",
